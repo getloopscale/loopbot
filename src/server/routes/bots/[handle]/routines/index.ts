@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { handleParam, withBot } from '../../../../bots/http.js'
 import { addHook, addRoutine } from '../../../../bots/routines.js'
+import { ownerOnly } from '../../../../owner/access.js'
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const schedule = z.discriminatedUnion('kind', [
@@ -13,7 +14,7 @@ const schedule = z.discriminatedUnion('kind', [
 const instruction = z.string().trim().min(1).max(4000)
 
 export const POST = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .body(
     // With no schedule, the routine gets a link that starts it.

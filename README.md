@@ -22,6 +22,8 @@ pnpm dev
 With a ChatGPT plan you need no key: run `npx loopzero auth login openai` and set `LLM_MODEL` as
 `.env.example` shows.
 
+The terminal prints a sign-in link. Open it, and that browser is yours.
+
 The app opens with three bots. Try this:
 
 1. Open **Quill** and write "publish it". The bot shows the post and waits for your answer.
@@ -79,9 +81,10 @@ connections. Published posts stay.
 
 - **Routines run while the app runs.** Keep `pnpm start` running to have them on time. A run
   missed while the app was closed is not made up for.
-- **There is no login.** Anyone who can open the app can talk to your bots, use their
-  apps and their browser, and spend your model key.
-  Add a login before you put it on the internet; `src/server/agents/bot.ts` says where.
+- **One owner.** Whoever opens a sign-in link is the owner, so do not share one. A link works once, for an
+  hour. For a new one, start LoopBot again. A browser stays signed in for 30 days.
+- **Use HTTPS outside your own machine.** Put a proxy with a certificate in front, and set `LOOPBOT_URL`
+  to its address so the link points there.
 - **One process.** The files are not meant for several copies of the app at once.
 - **Apps connect by address.** An app that asks you to sign in through the browser (OAuth), or that runs
   as a command, has to be added in `src/server/bots/apps.ts`.

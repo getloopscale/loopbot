@@ -3,11 +3,12 @@ import { z } from 'zod'
 
 import { handleParam, refuse, withBot } from '../../../bots/http.js'
 import { linkTelegram, setTelegramOwner, unlinkTelegram } from '../../../bots/telegram.js'
+import { ownerOnly } from '../../../owner/access.js'
 
 const ownerId = z.string().trim().regex(/^\d*$/, 'A Telegram id has only digits.')
 
 export const PUT = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .body(z.object({ token: z.string().trim().min(1).max(200), ownerId }))
   .handler(({ params, body }) =>
@@ -20,7 +21,7 @@ export const PUT = route()
   .build()
 
 export const PATCH = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .body(z.object({ ownerId }))
   .handler(({ params, body }) =>
@@ -33,7 +34,7 @@ export const PATCH = route()
   .build()
 
 export const DELETE = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .handler(({ params }) =>
     withBot(params.handle, async (bot) => {

@@ -10,15 +10,16 @@ import { removeRoutinesOf } from '../../../bots/routines.js'
 import { changeBot, profileSchema, removeBot } from '../../../bots/team.js'
 import { unlinkTelegram } from '../../../bots/telegram.js'
 import { botView } from '../../../bots/views.js'
+import { ownerOnly } from '../../../owner/access.js'
 
 export const GET = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .handler(({ params }) => withBot(params.handle, botView))
   .build()
 
 export const PUT = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .body(profileSchema)
   .handler(({ params, body }) =>
@@ -30,7 +31,7 @@ export const PUT = route()
   .build()
 
 export const DELETE = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .handler(({ params }) =>
     withBot(params.handle, async (bot) => {

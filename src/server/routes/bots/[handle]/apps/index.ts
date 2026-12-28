@@ -3,9 +3,10 @@ import { z } from 'zod'
 
 import { AppError, connectApp } from '../../../../bots/apps.js'
 import { handleParam, refuse, withBot } from '../../../../bots/http.js'
+import { ownerOnly } from '../../../../owner/access.js'
 
 export const POST = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .body(
     z.object({

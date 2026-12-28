@@ -5,12 +5,13 @@ import { findReadyMade } from '../../../shared/ready-made.js'
 import { refuse } from '../../bots/http.js'
 import { addBot, profileSchema } from '../../bots/team.js'
 import { teamView } from '../../bots/views.js'
+import { ownerOnly } from '../../owner/access.js'
 
-export const GET = route().policy('public').handler(teamView).build()
+export const GET = route().policy(ownerOnly).handler(teamView).build()
 
 /** A new bot: one of the ready-made ones by id, or a profile written on screen. */
 export const POST = route()
-  .policy('public')
+  .policy(ownerOnly)
   .body(z.union([z.object({ readyMade: z.string() }), z.object({ profile: profileSchema })]))
   .handler(async ({ body }) => {
     if ('profile' in body) return { handle: await addBot(body.profile) }

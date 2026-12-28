@@ -3,19 +3,20 @@ import { z } from 'zod'
 
 import { itemParams, refuse } from '../../../../bots/http.js'
 import { removeRoutine, runRoutineNow, setRoutineEnabled } from '../../../../bots/routines.js'
+import { ownerOnly } from '../../../../owner/access.js'
 
 const answer = (found: boolean) =>
   found ? { ok: true } : refuse(404, 'This routine was already removed.')
 
 /** Run it now. The run goes on after this answer. */
 export const POST = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(itemParams)
   .handler(async ({ params }) => answer(await runRoutineNow(params.handle, params.id)))
   .build()
 
 export const PATCH = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(itemParams)
   .body(z.object({ enabled: z.boolean() }))
   .handler(async ({ params, body }) =>
@@ -24,7 +25,7 @@ export const PATCH = route()
   .build()
 
 export const DELETE = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(itemParams)
   .handler(async ({ params }) => answer(await removeRoutine(params.handle, params.id)))
   .build()

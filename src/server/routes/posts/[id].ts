@@ -3,10 +3,11 @@ import { z } from 'zod'
 
 import { refuse } from '../../bots/http.js'
 import { readPost } from '../../bots/posts.js'
+import { ownerOnly } from '../../owner/access.js'
 
 /** A published post, as the Markdown file it is. */
 export const GET = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(z.object({ id: z.string() }))
   .handler(async ({ params }) => {
     const text = await readPost(params.id)

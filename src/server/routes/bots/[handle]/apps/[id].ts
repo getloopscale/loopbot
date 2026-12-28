@@ -3,10 +3,11 @@ import { z } from 'zod'
 
 import { AppError, disconnectApp, refreshApp, setAppAsks } from '../../../../bots/apps.js'
 import { itemParams, refuse } from '../../../../bots/http.js'
+import { ownerOnly } from '../../../../owner/access.js'
 
 /** Look at the app again, for tools that came or went. */
 export const POST = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(itemParams)
   .handler(async ({ params }) => {
     try {
@@ -20,7 +21,7 @@ export const POST = route()
   .build()
 
 export const PATCH = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(itemParams)
   .body(z.object({ asks: z.boolean() }))
   .handler(async ({ params, body }) => {
@@ -30,7 +31,7 @@ export const PATCH = route()
   .build()
 
 export const DELETE = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(itemParams)
   .handler(async ({ params }) => {
     await disconnectApp(params.handle, params.id)

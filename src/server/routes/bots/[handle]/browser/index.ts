@@ -11,10 +11,11 @@ import {
 } from '../../../../bots/browser.js'
 import { handleParam, refuse, withBot } from '../../../../bots/http.js'
 import { changeBot } from '../../../../bots/team.js'
+import { ownerOnly } from '../../../../owner/access.js'
 
 /** The live picture, for the `src` of an image. */
 export const GET = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .handler(({ params, request }) =>
     withBot(params.handle, async (bot) => {
@@ -27,7 +28,7 @@ export const GET = route()
   .build()
 
 export const PUT = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .body(z.object({ on: z.boolean() }))
   .handler(({ params, body }) =>
@@ -47,7 +48,7 @@ export const PUT = route()
 
 /** The owner takes the browser over, or gives it back. */
 export const PATCH = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .body(z.object({ control: z.boolean() }))
   .handler(({ params, body }) =>
@@ -80,7 +81,7 @@ const input = z.discriminatedUnion('type', [
 
 /** What the owner does in the browser while in control. */
 export const POST = route()
-  .policy('public')
+  .policy(ownerOnly)
   .params(handleParam)
   .body(input)
   .handler(async ({ params, body }) =>
