@@ -40,7 +40,7 @@
     "loopzero-gateway-whatsapp": "^0.6.0",
     "loopzero-host": "^0.10.0",
     "loopzero-presenter": "^0.3.0",
-    "loopzero-sdk": "^0.27.2",
+    "loopzero-sdk": "^0.27.3",
     "loopzero-sdk-tools": "^0.10.0",
     "loopzero-team": "^0.3.0",
     "loopzero-ui": "^0.18.1",
