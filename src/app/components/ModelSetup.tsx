@@ -1,7 +1,7 @@
+import type { ModelConnectionView } from 'loopzero-host/model-connection'
 import { Button, CopyButton, FormField, Input, ModelSelector } from 'loopzero-ui'
 import { type FormEvent, useState } from 'react'
 
-import type { ModelView } from '../../shared/bots'
 import { useSend } from '../hooks/use-send'
 import { useServer } from '../hooks/use-server'
 import { api } from '../lib/api'
@@ -15,7 +15,7 @@ export function ModelSetup({
   onReady: () => Promise<void>
 }) {
   // Read again every few seconds, which is how the end of a sign-in on OpenAI's page shows up here.
-  const { data: view, error, refresh } = useServer<ModelView>('/model')
+  const { data: view, error, refresh } = useServer<ModelConnectionView>('/model')
   const [key, setKey] = useState('')
   const plan = useSend()
   const paste = useSend()

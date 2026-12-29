@@ -27,7 +27,9 @@ chmodSync(join(root, 'docker'), 0o755)
 vi.stubGlobal('fetch', () => Promise.resolve(Response.json([])))
 vi.mock('./apps.js', () => ({ gitHubAccessOf: () => Promise.resolve(() => 'token') }))
 vi.mock('../model/connection.js', () => ({
-  modelAccessOf: () => ({ provider: 'openai', key: 'placeholder', rules: [] }),
+  modelConnection: {
+    confinedAccess: () => ({ provider: 'openai', key: 'placeholder', rules: [] }),
+  },
 }))
 const { codingOf, stopCoding, writeCodeTool } = await import('./code.js')
 const { addBot, findBot } = await import('./team.js')

@@ -2,27 +2,23 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { AgentBuilder, defineAgentSource, type HookHandlers } from 'loopzero-agents'
 import { createWebFetchTool } from 'loopzero-agents/tools'
-import { mayChangeSomething } from 'loopzero-host/browser'
 import { createReadableContentExtractor } from 'loopzero-sdk-tools/web-fetch-readable'
 import { Provider } from 'loopzero-sdk'
 import { type AgentTurnResult, runAgentTurn } from 'loopzero/server/agent'
 import { z } from 'zod'
 
-import { appModel } from '../model/connection.js'
+import { modelConnection } from '../model/connection.js'
 import { appAccessOf } from './apps.js'
 import { APPROVAL_WAIT_MS, requestsOf } from './approvals.js'
 import { browserAccessOf, browserIsFree, isBrowserTool } from './browser.js'
-import {
-  afterBrowserTool,
-  beforeBrowserTool,
-  isBrowserWaiting,
-  newBrowserTurn,
-} from './browser-approvals.js'
+import { approvalsOf, isBrowserWaiting } from './browser-approvals.js'
+import { calculateTool } from './calculate.js'
 import { readRows, turnIn } from './conversation.js'
 import { writeCodeTool } from './code.js'
 import { loopClawTool } from './loopclaw.js'
 import { memoriesOf } from './memory.js'
 import { markOrigin, type Origin } from './origin.js'
+import { ACTS_WHEN_READ, actsWhenRead } from './reading.js'
 import { agentSkillsOf, skillLibraryTool } from './skills.js'
 import { agents, type Bot, exampleOf, findBotBySession, readTeam, type Team } from './team.js'
 import { handOver } from './tasks.js'
@@ -105,20 +101,16 @@ function browserHooks(handle: string): HookHandlers {
   return {
     pre_tool_call: async ({ name, args }) => {
       if (name === 'web_fetch' && actsWhenRead(args.url)) {
-        return {
-          block: true,
-          message:
-            'This address may do something on the site and not only show a page. Open it in your browser, where the owner decides.',
-        }
+        return { block: true, message: ACTS_WHEN_READ }
       }
       if (!isBrowserTool(name)) return undefined
       await browserIsFree(handle, name)
-      const problem = beforeBrowserTool(handle, args)
+      const problem = approvalsOf(handle).beforeTool(args)
       return problem === undefined ? undefined : { block: true, message: problem }
     },
     transform_tool_result: async (results, { toolCalls }) => {
       if (!toolCalls.some((call) => isBrowserTool(call.name))) return results
-      const outcomes = await afterBrowserTool(handle)
+      const outcomes = await approvalsOf(handle).afterTool()
       return outcomes.length === 0 ? results : withNote(results, outcomes)
     },
   }
@@ -142,22 +134,10 @@ function withNote<T>(results: T, outcomes: readonly string[]): T {
   return [...known.slice(0, -1), { ...last, content }] as T
 }
 
-const actsWhenRead = (url: unknown): boolean =>
-  typeof url === 'string' &&
-  URL.canParse(url) &&
-  mayChangeSomething({ ...PLAIN_READ, url, pageUrl: url })
-const PLAIN_READ = {
-  method: 'GET',
-  headers: {},
-  hasBody: false,
-  resourceType: 'Document',
-  targetId: '',
-}
-
 async function definitionFor(bot: Bot) {
-  const model = (await appModel()) ?? ''
+  const model = (await modelConnection.current()) ?? ''
   if (model === '') throw new Error('No model is connected. Open LoopBot to connect one.')
-  newBrowserTurn(bot.handle)
+  approvalsOf(bot.handle).newTurn()
   const team = await readTeam()
   const memories = (await memoriesOf(bot.handle)).map((one) => one.text)
   const others = team.bots.filter((one) => one.handle !== bot.handle && one.profile.enabled)
@@ -179,6 +159,7 @@ async function definitionFor(bot: Bot) {
     .maxIterations(12)
     .tool(rememberTool(bot.handle))
     .tool(readPageTool)
+    .tool(calculateTool)
     .tool(publishPostTool)
     .tool(skillLibraryTool)
     .hooks(browserHooks(bot.handle))

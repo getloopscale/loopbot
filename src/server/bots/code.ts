@@ -5,7 +5,7 @@ import { createRepositoryJobs, RepositoryJobRefusedError } from 'loopzero/server
 import { z } from 'zod'
 
 import type { CodingView } from '../../shared/bots.js'
-import { modelAccessOf } from '../model/connection.js'
+import { modelConnection } from '../model/connection.js'
 import { gitHubAccessOf } from './apps.js'
 import { DATA_DIR } from './store.js'
 import type { Bot } from './team.js'
@@ -105,7 +105,7 @@ export async function writeCodeTool(bot: Bot, model: string) {
 }
 
 function loopCode(model: string) {
-  const { provider, key, rules } = modelAccessOf(model)
+  const { provider, key, rules } = modelConnection.confinedAccess(model)
   return {
     command: ['/app/node_modules/.bin/lpzcode', 'acp'] as const,
     env: {

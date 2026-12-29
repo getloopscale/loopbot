@@ -12,7 +12,7 @@ import {
   startBrowserScreencast,
 } from 'loopzero-host/browser'
 
-import { gateFor, gateIsUp } from './browser-approvals.js'
+import { approvalsOf, ownerDrives } from './browser-approvals.js'
 import { launchComputer } from './computer.js'
 import { DATA_DIR } from './store.js'
 import type { Bot } from './team.js'
@@ -42,11 +42,9 @@ function browserOf(handle: string): SharedBrowser {
   const known = browsers.get(handle)
   if (known !== undefined) return known
   const browser = createSharedBrowser(join(DATA_DIR, 'browsers', handle), async (profileDir) => {
-    const computer = await launchComputer(
-      profileDir,
-      await gateFor(handle, () => open().taken.has(handle)),
-    )
-    gateIsUp(handle, computer.gate)
+    const approvals = approvalsOf(handle)
+    const computer = await launchComputer(profileDir, await approvals.gateOptions())
+    approvals.attach(computer.gate)
     return computer
   })
   browsers.set(handle, browser)
@@ -167,11 +165,13 @@ export function controlBrowser(handle: string, on: boolean): boolean {
   const { screens, taken } = open()
   taken.get(handle)?.giveBack()
   taken.delete(handle)
+  ownerDrives(handle, false)
   if (!on) return true
   if (!screens.has(handle)) return false
   let giveBack = () => {}
   const back = new Promise<void>((done) => (giveBack = done))
   taken.set(handle, { back, giveBack })
+  ownerDrives(handle, true)
   return true
 }
 

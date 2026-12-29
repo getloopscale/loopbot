@@ -34,11 +34,13 @@ function resultText(output: unknown): string {
     .join('')
 }
 
-type Did = 'read' | 'remembered' | 'asked' | 'handed' | 'published' | 'used'
+type Did = 'read' | 'calculated' | 'remembered' | 'asked' | 'handed' | 'published' | 'used'
 
 /** How many of each thing, in the owner's words. */
 const PHRASES: Record<Did, (count: number) => string> = {
   read: (count) => (count === 1 ? 'read a page' : `read ${count} pages`),
+  calculated: (count) =>
+    count === 1 ? 'worked something out' : `worked something out ${count} times`,
   remembered: (count) => (count === 1 ? 'remembered a fact' : `remembered ${count} facts`),
   asked: (count) => (count === 1 ? 'asked a teammate' : `asked teammates ${count} times`),
   handed: (count) => (count === 1 ? 'handed over a task' : `handed over ${count} tasks`),
@@ -55,6 +57,8 @@ function workOf(part: Part): { did: Did; item: WorkItem } | undefined {
   switch (part.toolName) {
     case 'web_fetch':
       return { did: 'read', item: { id, label: said('url'), href: said('url') } }
+    case 'calculate':
+      return { did: 'calculated', item: { id, label: 'Ran code to get the exact answer' } }
     case 'remember':
       return { did: 'remembered', item: { id, label: said('fact') } }
     case 'ask_teammate':

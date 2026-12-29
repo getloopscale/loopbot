@@ -1,7 +1,7 @@
 import { route } from 'loopzero/server/define'
 import { z } from 'zod'
 
-import { allowInBrowser, askAgainInBrowser } from '../../../../bots/browser-approvals.js'
+import { approvalsOf } from '../../../../bots/browser-approvals.js'
 import { handleParam, withBot } from '../../../../bots/http.js'
 import { ownerOnly } from '../../../../owner/access.js'
 
@@ -12,7 +12,8 @@ export const PUT = route()
   .body(z.object({ what: z.string().min(1).max(2000), allow: z.boolean() }))
   .handler(({ params, body }) =>
     withBot(params.handle, async (bot) => {
-      await (body.allow ? allowInBrowser : askAgainInBrowser)(bot.handle, body.what)
+      const approvals = approvalsOf(bot.handle)
+      await (body.allow ? approvals.allow(body.what) : approvals.askAgain(body.what))
       return { ok: true }
     }),
   )
