@@ -2,7 +2,7 @@
 
 A team of bots that works for you, built with [LoopZero](https://getloopscale.com). Each bot has a
 job, a conversation, a memory and routines that run on a schedule. It can use your other apps and
-answer you in Telegram, and it asks you before it publishes anything.
+answer you in Telegram, and it asks you before it publishes a post or uses an app.
 
 Everything is kept in files on this computer. There is no database to set up.
 
@@ -38,7 +38,8 @@ Each bot has its own, under **Connections**.
 - **A computer**: Chromium in a Docker container of its own, for sites that a plain read cannot open. You
   watch it live and take it over for a login or a captcha, and the login stays after a restart. It opens
   public sites only, never a service on your machine or network. The first start downloads
-  its image.
+  its image. What the bot does on a site is not held for your approval yet: do not sign it in to an account
+  where a wrong click costs you.
 - **Telegram**: write `/newbot` to [@BotFather](https://t.me/BotFather) and paste the token it gives you.
   Then write to your bot: it answers with your id, which you save on the same screen. From there on it
   answers only you, and sends you what its routines find.
