@@ -2,7 +2,7 @@
 
 A team of bots that works for you, built with [LoopZero](https://getloopscale.com). Each bot has a
 job, a conversation, a memory and routines that run on a schedule. It can use your other apps and
-answer you in Telegram, and it asks you before it publishes a post, uses an app or sends something from
+answer you in Telegram, WhatsApp, Slack or Discord, and it asks you before it publishes a post, uses an app or sends something from
 its browser. Bots pass tasks to each other, on a board you can see.
 
 Everything is kept in files on this computer. There is no database to set up.
@@ -33,8 +33,9 @@ controls LoopBot controls that machine: keep the sign-in link to yourself.
 
 Each bot has its own, under **Connections**.
 
-- **An app**: give its MCP address and, if it needs one, an access token. The bot gets the tools you see
-  there and asks you before every use. A switch turns the question off for one app. A tool the app adds
+- **An account**: GitHub, Linear and Notion connect with one button and their own sign-in page. Gmail needs
+  a Google app of your own, once; the screen shows the steps. For any other app, give its MCP address and,
+  if it does not have a sign-in page, an access token. The bot gets the tools you see there and asks you before every use. A switch turns the question off for one app. A tool the app adds
   later stays out until you press restart.
 - **A computer**: Chromium in a Docker container of its own, for sites that a plain read cannot open. You
   watch it live and take it over for a login or a captcha, and the login stays after a restart. It opens
@@ -43,9 +44,20 @@ Each bot has its own, under **Connections**.
   yes, and you see the address and the content first. **Always allow** stops the question for that address.
   What a page tries to send by itself is stopped and listed there. While you have the browser, nothing is
   held.
-- **Telegram**: write `/newbot` to [@BotFather](https://t.me/BotFather) and paste the token it gives you.
-  Then write to your bot: it answers with your id, which you save on the same screen. From there on it
-  answers only you, and sends you what its routines find.
+- **Telegram, Slack and Discord**: make a bot there and paste what the service gives you. The screen links
+  to the right page, and Slack's opens with the app filled in.
+- **WhatsApp**: scan a code with the phone, as you do for WhatsApp Web. Use a number that is only for the
+  bot: this way in is not official, and WhatsApp can block the number.
+
+In all four, write to your bot next. It answers with a code, which you write on the same screen. From there
+on it answers only you, in direct messages, and sends you what its routines find.
+
+## Skills
+
+A skill says how you want a kind of work done, such as the way you sign a message. Write one under
+**Profile**, or teach a bot in the conversation and it asks to save it. The whole team shares them.
+
+## Routines from outside
 
 A routine can also start from outside. Choose the link when you add one, and any program that sends a
 `POST` to it starts the bot, which reads what was sent.
@@ -55,29 +67,31 @@ To run one bot on another model, write it under **Profile** as `provider/model`,
 
 ## Where things are
 
-| You want to change                        | Edit                                                            |
-| ----------------------------------------- | --------------------------------------------------------------- |
-| the bots the app opens with, the gallery  | `src/shared/ready-made.ts`                                      |
-| what every bot can do                     | `src/server/bots/tools.ts`                                      |
-| the approvals, the prompt                 | `src/server/bots/agent.ts`                                      |
-| the models on offer                       | `src/server/model/connection.ts`                                |
-| where an approved post goes               | `src/server/bots/posts.ts`                                      |
-| where a routine's report also goes        | `src/server/bots/routines.ts`                                   |
-| what the browser may send                 | `src/server/bots/browser-approvals.ts`                          |
-| the tasks, the versions                   | `tasks.ts` and `team.ts`, beside it                             |
-| the apps, the browser, Telegram, the room | `apps.ts`, `browser.ts`, `telegram.ts` and `room.ts`, beside it |
-| the screen                                | `src/app/`                                                      |
+| You want to change                             | Edit                                                            |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| the bots the app opens with, the gallery       | `src/shared/ready-made.ts`                                      |
+| what every bot can do                          | `src/server/bots/tools.ts`                                      |
+| the approvals, the prompt                      | `src/server/bots/agent.ts`                                      |
+| the models on offer                            | `src/server/model/connection.ts`                                |
+| where an approved post goes                    | `src/server/bots/posts.ts`                                      |
+| where a routine's report also goes             | `src/server/bots/routines.ts`                                   |
+| what the browser may send                      | `src/server/bots/browser-approvals.ts`                          |
+| the tasks, the versions                        | `tasks.ts` and `team.ts`, beside it                             |
+| the apps, the browser, the chat apps, the room | `apps.ts`, `browser.ts`, `channels.ts` and `room.ts`, beside it |
+| the accounts offered by name                   | `src/shared/ready-accounts.ts`                                  |
+| the screen                                     | `src/app/`                                                      |
 
 One agent serves the whole team, at `POST /api/agents/bot`. The conversation says which bot answers,
 and the bot is read when each turn starts, so a change you save on screen applies to the next message.
 
 ## What is kept, and where
 
-| What                                                                                    | Where                                            |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| bots, rules, memories, routines, tasks, requests, posts, tokens of apps and of Telegram | `.data/bots/`, or the folder in `BOTS_DATA_DIR`  |
-| the pasted model key                                                                    | `.data/bots/model/`                              |
-| conversations and the ChatGPT sign-in                                                   | `~/.loopzero/`, with the other LoopZero sessions |
+| What                                                                                                | Where                                            |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| bots, rules, memories, routines, tasks, skills, requests, posts, the keys of accounts and chat apps | `.data/bots/`, or the folder in `BOTS_DATA_DIR`  |
+| what each turn used, for 30 days, without its words                                                 | `.data/bots/`                                    |
+| the pasted model key                                                                                | `.data/bots/model/`                              |
+| conversations and the ChatGPT sign-in                                                               | `~/.loopzero/`, with the other LoopZero sessions |
 
 The installer keeps all of it under `~/.loopbot`. `.data/` is out of git. Deleting a bot on screen deletes its conversation, memories, routines and
 connections. Published posts stay.
@@ -95,9 +109,8 @@ connections. Published posts stay.
   address names an action, such as `/items/3/delete`. A site that acts on a plain address, such as `/go?id=3`,
   gets through. A live connection (WebSocket) is refused until you allow the site.
 - **One process.** The files are not meant for several copies of the app at once.
-- **Apps connect by address.** An app that asks you to sign in through the browser (OAuth), or that runs
-  as a command, has to be added in `src/server/bots/apps.ts`.
-- **An approval is answered in the app.** In Telegram the bot says it is waiting.
+- **Apps connect by address.** One that runs as a command has to be added in `src/server/bots/apps.ts`.
+- **An approval is answered in the app.** In a chat app the bot says it is waiting.
 - **Autopilot removes the question.** With it on, `publish_post` runs without asking you.
 
 ## Work on it

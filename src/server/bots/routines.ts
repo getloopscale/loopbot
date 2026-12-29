@@ -15,7 +15,7 @@ import { inWords, toCron } from '../../shared/schedule.js'
 import { runBot, wordsOf } from './agent.js'
 import { DATA_DIR, jsonFile } from './store.js'
 import { findBot } from './team.js'
-import { tellOwner } from './telegram.js'
+import { tellOwner } from './channels.js'
 
 /** How many runs of a routine are kept. */
 const KEPT_RUNS = 20
@@ -94,7 +94,7 @@ function scheduler(): Scheduler {
             prompt,
             signal,
           ),
-    // The answer is already in the bot's conversation; this also sends it to the owner's Telegram.
+    // The answer is already in the bot's conversation; this also sends it to the owner's chat apps.
     deliver: async (target, text) => {
       const code = await tellOwner(target.channelId, text)
       return code === undefined ? { ok: true } : { ok: false, error: { code } }

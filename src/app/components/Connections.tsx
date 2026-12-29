@@ -1,12 +1,16 @@
-import { Button, FormField, Input, MCPServerCard, Switch } from 'loopzero-ui'
-import { type ReactNode, useId } from 'react'
+import { Button, MCPServerCard, Switch } from 'loopzero-ui'
+import { useId, useState } from 'react'
 
 import type { BotRow, BotView } from '../../shared/bots'
 import { useSend } from '../hooks/use-send'
 import { api } from '../lib/api'
+import { GOOGLE_CLIENT_PAGE, READY_ACCOUNTS, type ReadyAccount } from '../../shared/ready-accounts'
+import { follow, type SignInStep } from '../lib/sign-in'
+import { Channels } from './Channels'
 import { Computer } from './Computer'
 import { Problem } from './Problem'
 import { ScrollRegion } from './ScrollRegion'
+import { Field, SendForm } from './SendForm'
 
 type Call = (target: string, method: string, body?: unknown) => Promise<void>
 
@@ -14,10 +18,13 @@ type Call = (target: string, method: string, body?: unknown) => Promise<void>
 export function Connections({
   row,
   bot,
+  problem,
   onChange,
 }: {
   row: BotRow
   bot: BotView
+  /** Why the app the owner was signing in to was not connected. */
+  problem: string | undefined
   onChange: () => Promise<void>
 }) {
   const path = `/bots/${bot.handle}`
@@ -27,7 +34,7 @@ export function Connections({
   }
   return (
     <ScrollRegion label="Connections">
-      <Apps bot={bot} path={`${path}/apps`} call={call} />
+      <Apps bot={bot} path={path} problem={problem} call={call} onChange={onChange} />
       <Computer
         name={row.profile.name}
         on={bot.browser}
@@ -36,50 +43,159 @@ export function Connections({
         onRule={(what, allow) => call(`${path}/browser/rules`, 'PUT', { what, allow })}
         onChange={(on) => call(`${path}/browser`, 'PUT', { on })}
       />
-      <Telegram bot={bot} path={`${path}/telegram`} call={call} />
+      <Channels bot={bot} name={row.profile.name} call={call} onChange={onChange} />
     </ScrollRegion>
   )
 }
 
-function Apps({ bot, path, call }: { bot: BotView; path: string; call: Call }) {
+function Apps({
+  bot,
+  path,
+  problem,
+  call,
+  onChange,
+}: {
+  bot: BotView
+  path: string
+  problem: string | undefined
+  call: Call
+  onChange: () => Promise<void>
+}) {
+  const connect = async (target: string, body: unknown) => {
+    const next = await api<SignInStep>(target, 'POST', body)
+    follow(next)
+    if (next.step === 'done') await onChange()
+    return next
+  }
+  const offered = READY_ACCOUNTS.filter(
+    (one) => !bot.apps.some((app) => app.id === one.id && !app.signedOut),
+  )
   return (
     <section aria-label="Apps" className="grid gap-4">
       <div>
         <h3 className="font-medium">Apps</h3>
         <p className="text-muted-foreground text-sm">
-          Any app with an MCP address, such as your issue tracker or your notes.
+          Accounts this bot can use. It asks you before every use.
         </p>
       </div>
+      <Problem>{problem}</Problem>
       {bot.apps.map((app) => (
         <div key={app.id} className="grid gap-2">
           <MCPServerCard
-            server={{ ...app, endpoint: app.url, status: 'connected' }}
-            onRestart={(id) => call(`${path}/${id}`, 'POST')}
-            onDisconnect={(id) => call(`${path}/${id}`, 'DELETE')}
+            server={{
+              ...app,
+              endpoint: app.url,
+              status: app.signedOut ? 'disconnected' : 'connected',
+              ...(app.signedOut && { message: 'Sign in again to use it.' }),
+            }}
+            onRestart={(id) => call(`${path}/apps/${id}`, 'POST')}
+            onDisconnect={(id) => call(`${path}/apps/${id}`, 'DELETE')}
           />
           <AskSwitch
             asks={app.asks}
             app={app.name}
-            onChange={(asks) => call(`${path}/${app.id}`, 'PATCH', { asks })}
+            onChange={(asks) => call(`${path}/apps/${app.id}`, 'PATCH', { asks })}
           />
         </div>
       ))}
-      <SendForm
-        action="Connect"
-        onSend={(field) =>
-          call(path, 'POST', { name: field('name'), url: field('url'), token: field('token') })
-        }
-      >
-        <Field name="name" label="Name" required />
-        <Field name="url" label="MCP address" type="url" placeholder="https://" required />
-        <Field
-          name="token"
-          label="Access token"
-          type="password"
-          hint="Only if the app asks for one. It stays on this computer."
-        />
-      </SendForm>
+      {offered.length === 0 ? null : (
+        <ul className="divide-y divide-border/40">
+          {offered.map((one) => (
+            <Account
+              key={one.id}
+              account={one}
+              onConnect={(client) =>
+                connect(`${path}/accounts/${one.id}`, client === undefined ? {} : { client })
+              }
+            />
+          ))}
+        </ul>
+      )}
+      <details className="grid gap-4">
+        <summary className="cursor-pointer text-sm">Another app, by its MCP address</summary>
+        <div className="pt-4">
+          <SendForm
+            action="Connect"
+            onSend={async (field) => {
+              await connect(`${path}/apps`, {
+                name: field('name'),
+                url: field('url'),
+                token: field('token'),
+              })
+            }}
+          >
+            <Field name="name" label="Name" required />
+            <Field name="url" label="MCP address" type="url" placeholder="https://" required />
+            <Field
+              name="token"
+              label="Access token"
+              type="password"
+              hint="Leave it empty for an app you sign in to."
+            />
+          </SendForm>
+        </div>
+      </details>
     </section>
+  )
+}
+
+/** An account offered by name: one button, and for Google the app the owner makes there first. */
+function Account({
+  account,
+  onConnect,
+}: {
+  account: ReadyAccount
+  onConnect: (client?: { id: string; secret: string }) => Promise<SignInStep>
+}) {
+  const [callback, setCallback] = useState<string>()
+  const { busy, error, run } = useSend()
+  const connect = async () => {
+    const next = await onConnect()
+    if (next.step === 'client') setCallback(next.callback)
+  }
+  return (
+    <li className="grid gap-4 py-3">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm">{account.name}</p>
+          <p className="text-muted-foreground text-sm">{account.about}</p>
+        </div>
+        {callback === undefined ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={`Connect ${account.name}`}
+            disabled={busy}
+            onClick={() => void run(connect)}
+          >
+            Connect
+          </Button>
+        ) : null}
+      </div>
+      <Problem>{error}</Problem>
+      {callback === undefined ? null : (
+        <SendForm
+          action="Sign in with Google"
+          onSend={async (field) => {
+            await onConnect({ id: field('id'), secret: field('secret') })
+          }}
+        >
+          <div className="grid gap-2 text-muted-foreground text-sm">
+            <p>
+              Google asks you to make an app of your own, once.{' '}
+              <a className="underline" href={GOOGLE_CLIENT_PAGE} target="_blank" rel="noreferrer">
+                Open Google&apos;s page
+              </a>
+              , add this address under Authorized redirect URIs, and bring back the two values it
+              shows.
+            </p>
+            <code className="break-all text-foreground">{callback}</code>
+          </div>
+          <Field name="id" label="Client ID" required />
+          <Field name="secret" label="Client secret" type="password" required />
+        </SendForm>
+      )}
+    </li>
   )
 }
 
@@ -107,121 +223,5 @@ function AskSwitch({
       </div>
       <Problem>{error}</Problem>
     </div>
-  )
-}
-
-function Telegram({ bot, path, call }: { bot: BotView; path: string; call: Call }) {
-  const { telegram } = bot
-  const { busy, error, run } = useSend()
-  return (
-    <section aria-label="Telegram" className="grid gap-4 border-border border-t pt-6">
-      <div>
-        <h3 className="font-medium">Telegram</h3>
-        <p className="text-muted-foreground text-sm">{telegramState(bot)}</p>
-      </div>
-      {telegram === undefined ? (
-        <SendForm
-          action="Connect"
-          onSend={(field) => call(path, 'PUT', { token: field('token'), ownerId: '' })}
-        >
-          <Field
-            name="token"
-            label="Bot token"
-            type="password"
-            hint="In Telegram, write /newbot to @BotFather. It gives you the token."
-            required
-          />
-        </SendForm>
-      ) : (
-        <>
-          {telegram.ownerId === '' ? (
-            <SendForm
-              action="Save"
-              onSend={(field) => call(path, 'PATCH', { ownerId: field('ownerId') })}
-            >
-              <Field name="ownerId" label="Your Telegram id" inputMode="numeric" required />
-            </SendForm>
-          ) : null}
-          <div className="grid justify-items-start gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => void run(() => call(path, 'DELETE'))}
-            >
-              Disconnect
-            </Button>
-            <Problem>{error}</Problem>
-          </div>
-        </>
-      )}
-    </section>
-  )
-}
-
-function telegramState({ telegram }: BotView): string {
-  if (telegram === undefined) return 'Talk to this bot from your phone, and get its reports there.'
-  if (!telegram.open) return 'Telegram refused the token. Disconnect and connect again.'
-  if (telegram.ownerId === '') {
-    return 'Write anything to your bot in Telegram. It answers with your id: write it here.'
-  }
-  return 'Connected. The bot answers only you, and sends you what its routines find.'
-}
-
-/** A few fields and a button. What was typed goes away only when it was accepted. */
-function SendForm({
-  action,
-  onSend,
-  children,
-}: {
-  action: string
-  onSend: (field: (name: string) => string) => Promise<void>
-  children: ReactNode
-}) {
-  const { busy, error, run } = useSend()
-  return (
-    <form
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault()
-        const form = event.currentTarget
-        const values = new FormData(form)
-        const field = (name: string) => String(values.get(name) ?? '')
-        void run(() => onSend(field)).then((sent) => {
-          if (sent) form.reset()
-        })
-      }}
-    >
-      {children}
-      <Problem>{error}</Problem>
-      <Button type="submit" size="sm" className="justify-self-start" disabled={busy}>
-        {busy ? 'One moment…' : action}
-      </Button>
-    </form>
-  )
-}
-
-function Field({
-  label,
-  hint,
-  required = false,
-  ...input
-}: {
-  name: string
-  label: string
-  hint?: string
-  type?: 'text' | 'url' | 'password'
-  inputMode?: 'numeric'
-  placeholder?: string
-  required?: boolean
-}) {
-  return (
-    <FormField>
-      <FormField.Label required={required}>{label}</FormField.Label>
-      <FormField.Control>
-        <Input {...input} required={required} autoComplete="off" />
-      </FormField.Control>
-      {hint === undefined ? null : <FormField.Hint>{hint}</FormField.Hint>}
-    </FormField>
   )
 }

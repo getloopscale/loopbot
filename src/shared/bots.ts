@@ -1,3 +1,4 @@
+import type { ChannelView } from './channels.js'
 import type { BotFaceLook } from 'loopzero-ui'
 
 /** What the owner writes about a bot. The same fields the Profile tab edits. */
@@ -82,13 +83,28 @@ export interface AppView {
   tools: string[]
   /** On: every use waits for the owner. */
   asks: boolean
+  /** On: the owner has to sign in again before the bot can use it. */
+  signedOut: boolean
 }
 
-export interface TelegramView {
-  /** The only person the bot answers there. Empty until the owner says who they are. */
-  ownerId: string
-  /** Whether the bot is listening right now. */
-  open: boolean
+/** What a bot used in the last days. */
+export interface UsageView {
+  days: number
+  turns: number
+  tokens: number
+  costUsd: number
+  /** Turns with no price, such as the ones on a ChatGPT plan. */
+  unpriced: number
+}
+
+/** A way of working somebody wrote down. The whole team shares it. */
+export interface SkillView {
+  id: string
+  name: string
+  description: string
+  instructions: string
+  /** Off: this bot does without it. */
+  on: boolean
 }
 
 export interface MemoryView {
@@ -182,8 +198,11 @@ export interface BotView {
   routines: RoutineView[]
   memories: MemoryView[]
   apps: AppView[]
+  skills: SkillView[]
+  usage: UsageView
   /** On: the bot has a browser of its own. */
   browser: boolean
   browserRules: BrowserRules
-  telegram?: TelegramView
+  /** The chat apps the owner put the bot in. */
+  channels: ChannelView[]
 }

@@ -11,7 +11,7 @@ import { handleParam, refuse, withBot } from '../../../bots/http.js'
 import { forgetEverything } from '../../../bots/memory.js'
 import { removeRoutinesOf } from '../../../bots/routines.js'
 import { profileSchema, removeBot, saveProfile } from '../../../bots/team.js'
-import { unlinkTelegram } from '../../../bots/telegram.js'
+import { dropChannels } from '../../../bots/channels.js'
 import { botView } from '../../../bots/views.js'
 import { ownerOnly } from '../../../owner/access.js'
 
@@ -49,7 +49,7 @@ export const DELETE = route()
     withBot(params.handle, async (bot) => {
       // The bot goes first, so nothing starts a turn while the rest is removed.
       await removeBot(bot.handle)
-      await unlinkTelegram(bot.handle)
+      await dropChannels(bot.handle)
       await removeRoutinesOf(bot.handle)
       await disconnectAppsOf(bot.handle)
       await closeBrowser(bot.handle)

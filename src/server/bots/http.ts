@@ -18,3 +18,7 @@ export async function withBot<T>(
   const bot = await findBot(handle)
   return bot === undefined ? refuse(404, 'This bot is no longer in the team.') : await work(bot)
 }
+
+/** The address the owner has LoopBot open at, which a service sends them back to. */
+export const originOf = (request: Request): string =>
+  new URL(process.env.LOOPBOT_URL ?? request.headers.get('origin') ?? request.url).origin

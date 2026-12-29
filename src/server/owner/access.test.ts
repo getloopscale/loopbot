@@ -45,6 +45,7 @@ it('leaves open only the routes that need no owner', async () => {
   expect(open.sort()).toEqual([
     'DELETE access/session.ts',
     'GET access/session.ts',
+    'GET connect/[...path].ts',
     'GET health.ts',
     'POST access/link.ts',
     'POST hooks/[id].ts',

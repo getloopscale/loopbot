@@ -25,6 +25,9 @@ allowBuilds:
   # decision is already made the day you do.
   better-sqlite3: true
   workerd: true
+  # WhatsApp's client only checks the Node version, and protobufjs only prints a warning.
+  baileys: false
+  protobufjs: false
 # Our own packages, published from CI with provenance. Everything else waits out the release age.
 minimumReleaseAgeExclude:
   - loopzero

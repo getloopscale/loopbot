@@ -14,10 +14,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - What a page in a bot's browser is about to send waits for the owner: a form, a post, an order, a deletion. The owner sees the address and the content, and lets it go once, always allows it, or says no. What pages try by themselves is stopped and listed under Connections.
 - A task board shows who does what. A bot can hand a task to another, and a task goes on after a restart without repeating what was done.
 - Saving a bot's profile makes a version, and any earlier version can be used again.
+- GitHub, Gmail, Linear, Notion and any other MCP app connect by signing in, without a token to paste.
+- A bot talks to its owner in WhatsApp, Slack and Discord too, next to Telegram. It knows the owner by a code it gives them, which they write on screen.
+- Skills say how you want a kind of work done. The whole team shares them, each bot can do without one, and a bot can write one you teach it, after your yes.
+- Profile shows what a bot used in the last 30 days: turns, tokens and, when the model has a price, the cost.
 
 ### Changed
 
 - Profiles of bots are kept in `agents.db`. Bots made with 0.1.0 have to be made again.
+- Telegram has to be connected again: the bot now asks for the code instead of your Telegram id.
 - A bot goes on in the browser tab it left, and the image of the browser is downloaded when the app starts.
 
 ### Fixed

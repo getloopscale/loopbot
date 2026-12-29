@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 
 import type { BotRow, BotView } from '../../shared/bots'
 import { useServer } from '../hooks/use-server'
+import type { Arrival } from '../lib/sign-in'
 import { Connections } from './Connections'
 import { Conversation } from './Conversation'
 import { Profile } from './Profile'
@@ -21,6 +22,7 @@ export function BotScreen({
   row,
   team,
   model,
+  arrival,
   opening,
   onOpened,
   onBack,
@@ -31,6 +33,8 @@ export function BotScreen({
   team: readonly BotRow[]
   /** The model of a bot that names none. */
   model: string
+  /** The owner is back from the page of an app they were connecting. */
+  arrival: Arrival | undefined
   /** What to ask as soon as the conversation is on screen. */
   opening: string | undefined
   onOpened: () => void
@@ -38,7 +42,10 @@ export function BotScreen({
   onTeamChange: () => Promise<void>
   onDeleted: () => Promise<void>
 }) {
-  const [view, setView] = useState('chat')
+  const [view, setView] = useState(arrival === undefined ? 'chat' : 'connections')
+  useEffect(() => {
+    if (arrival !== undefined) setView('connections')
+  }, [arrival])
   const { data: bot, error, refresh } = useServer<BotView>(`/bots/${row.handle}`)
   const { name, face } = row.profile
 
@@ -88,7 +95,9 @@ export function BotScreen({
             />
           </div>
           {view === 'routines' ? <Routines bot={bot} onChange={changed} /> : null}
-          {view === 'connections' ? <Connections row={row} bot={bot} onChange={changed} /> : null}
+          {view === 'connections' ? (
+            <Connections row={row} bot={bot} problem={arrival?.problem} onChange={changed} />
+          ) : null}
           {view === 'profile' ? (
             <Profile row={row} bot={bot} model={model} onChange={changed} onDeleted={onDeleted} />
           ) : null}

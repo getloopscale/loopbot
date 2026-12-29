@@ -2,7 +2,7 @@ import { route } from 'loopzero/server/define'
 import { z } from 'zod'
 
 import { AppError, connectApp } from '../../../../bots/apps.js'
-import { handleParam, refuse, withBot } from '../../../../bots/http.js'
+import { handleParam, originOf, refuse, withBot } from '../../../../bots/http.js'
 import { ownerOnly } from '../../../../owner/access.js'
 
 export const POST = route()
@@ -15,11 +15,10 @@ export const POST = route()
       token: z.string().trim().max(4000),
     }),
   )
-  .handler(({ params, body }) =>
+  .handler(({ params, body, request }) =>
     withBot(params.handle, async (bot) => {
       try {
-        await connectApp(bot.handle, body)
-        return { ok: true }
+        return await connectApp(bot.handle, body, originOf(request))
       } catch (error) {
         if (error instanceof AppError) return refuse(422, error.message)
         throw error

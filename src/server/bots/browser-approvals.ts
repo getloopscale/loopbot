@@ -16,7 +16,7 @@ import { z } from 'zod'
 import type { BrowserRules, PendingRequest } from '../../shared/bots.js'
 import { DATA_DIR, jsonFile } from './store.js'
 import { findBot } from './team.js'
-import { tellOwner } from './telegram.js'
+import { tellOwner } from './channels.js'
 
 /**
  * What a page in the browser of a bot sends waits here for the owner. The gate below the page holds
@@ -104,7 +104,7 @@ const gates = createTeamRuntime({
       scope,
       `${name} needs your yes to send this from its browser:\n${String(subject.what)}\n\nOpen the app to see it and answer.`,
     )
-    if (problem !== undefined) console.error(`Telegram did not take the request: ${problem}`)
+    if (problem !== undefined) console.error(`No chat app took the request: ${problem}`)
   },
 })
 

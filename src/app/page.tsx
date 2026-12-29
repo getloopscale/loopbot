@@ -8,7 +8,7 @@ import {
   TeamRulesDialog,
 } from 'loopzero-ui'
 import { Metadata } from 'loopzero/client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { BotProfile, TeamView } from '../shared/bots'
 import { BotScreen } from './components/BotScreen'
@@ -21,6 +21,7 @@ import { TeamList } from './components/TeamList'
 import { Welcome } from './components/Welcome'
 import { useServer } from './hooks/use-server'
 import { api } from './lib/api'
+import { type Arrival, continueGitHub, readArrival } from './lib/sign-in'
 
 type Added = { handle: string }
 
@@ -54,6 +55,23 @@ export default function Page() {
   const [modelOpen, setModelOpen] = useState(false)
   /** What to ask the bot that was just made, once its conversation is on screen. */
   const [opening, setOpening] = useState<{ handle: string; text: string }>()
+
+  /** Set when the browser comes back from the page where an app has the owner sign in. */
+  const [arrival, setArrival] = useState<Arrival>()
+  useEffect(() => {
+    void (async () => {
+      try {
+        if (await continueGitHub(window.location)) return
+        const came = readArrival(window.location)
+        if (came === undefined) return
+        setArrival(came)
+        show(came.handle)
+      } catch (cause) {
+        setArrival({ handle: '', problem: cause instanceof Error ? cause.message : String(cause) })
+      }
+      window.history.replaceState(null, '', '/')
+    })()
+  }, [])
 
   const bots = team?.bots ?? []
   const open = bots.find((one) => one.handle === handle) ?? bots[0]
@@ -163,6 +181,7 @@ export default function Page() {
             row={open}
             team={bots}
             model={team.model ?? ''}
+            arrival={arrival?.handle === open.handle ? arrival : undefined}
             opening={opening?.handle === open.handle ? opening.text : undefined}
             onOpened={() => setOpening(undefined)}
             onBack={() => setInside(false)}

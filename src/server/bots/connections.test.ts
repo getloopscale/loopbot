@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import type { MessageEvent } from 'loopzero-gateway'
+import { createFilePairingStore, type MessageEvent } from 'loopzero-gateway'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { STARTERS } from '../../shared/ready-made.js'
@@ -13,12 +13,12 @@ const root = mkdtempSync(join(tmpdir(), 'connections-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 // Loading the packages behind these modules takes seconds, which no single test should pay for.
-await import('./telegram.js')
+await import('./channels.js')
 
 // The folder is read when the module loads, so every test loads the modules again with its own.
 let apps: typeof import('./apps.js')
 let team: typeof import('./team.js')
-let telegram: typeof import('./telegram.js')
+let channels: typeof import('./channels.js')
 
 /** An app that speaks MCP and lists `offered`, to whoever sends the token. */
 let tracker: Server
@@ -30,7 +30,7 @@ beforeEach(async () => {
   vi.stubEnv('BOTS_DATA_DIR', mkdtempSync(join(root, 'data-')))
   apps = await import('./apps.js')
   team = await import('./team.js')
-  telegram = await import('./telegram.js')
+  channels = await import('./channels.js')
   await team.addBot({ ...STARTERS[0]!.profile, enabled: true })
 
   offered = ['create_issue', 'search']
@@ -77,7 +77,8 @@ beforeEach(async () => {
 afterEach(() => tracker.close())
 
 const quill = async () => (await team.findBot('quill'))!
-const connect = () => apps.connectApp('quill', { name: 'My Tracker', url, token: 's3cret' })
+const connect = () =>
+  apps.connectApp('quill', { name: 'My Tracker', url, token: 's3cret' }, 'http://localhost')
 
 describe('the apps of a bot', () => {
   it('asks before every tool until the owner says otherwise', async () => {
@@ -116,34 +117,121 @@ describe('the apps of a bot', () => {
   })
 
   it('keeps nothing of an app that does not answer', async () => {
-    const refused = apps.connectApp('quill', { name: 'Tracker', url, token: 'wrong' })
+    const refused = apps.connectApp(
+      'quill',
+      { name: 'Tracker', url, token: 'wrong' },
+      'http://localhost',
+    )
     await expect(refused).rejects.toThrow(/Tracker did not answer/)
     expect(await apps.appsOf('quill')).toEqual([])
   })
 })
 
-describe('a message in Telegram', () => {
+describe('a message in a chat app', () => {
   const message = (text: string, sender: string, type: 'dm' | 'group' = 'dm') =>
     ({
-      platform: 'telegram',
+      platform: 'slack',
       text,
       sender: { id: sender },
-      channel: { id: '9', type },
+      channel: { id: 'D9', type },
     }) as MessageEvent
+  const line = (senderId?: string) => ({
+    pairing: createFilePairingStore({ dir: mkdtempSync(join(root, 'line-')) }),
+    seen: new Map<string, string>(),
+    owner: senderId === undefined ? undefined : { senderId, channelId: 'D9' },
+  })
 
   it('gets an answer when it is from the owner', async () => {
-    const said = await telegram.answerTo('quill', '42', message('/start', '42'))
+    const said = await channels.answerTo('quill', 'slack', line('U42'), message('/start', 'U42'))
     expect(said).toMatch(/^Quill here/)
   })
 
   it.each([
-    ['a stranger', message('hi', '7')],
-    ['a group the owner is in', message('hi', '42', 'group')],
+    ['a stranger', message('hi', 'U7')],
+    ['a group the owner is in', message('hi', 'U42', 'group')],
   ])('gets none from %s', async (_who, event) => {
-    expect(await telegram.answerTo('quill', '42', event)).toBeUndefined()
+    expect(await channels.answerTo('quill', 'slack', line('U42'), event)).toBeUndefined()
   })
 
-  it('gets only the id of the sender while there is no owner', async () => {
-    expect(await telegram.answerTo('quill', '', message('hi', '7'))).toContain('id is 7')
+  it('gets only a code while there is no owner', async () => {
+    const open = line()
+    const said = await channels.answerTo('quill', 'slack', open, message('hi', 'U7'))
+    const code = /\d{6}/.exec(said ?? '')?.[0] ?? ''
+    expect(await open.pairing.approve(code)).toMatchObject({ ok: true, senderId: 'U7' })
   })
+})
+
+describe('a chat app', () => {
+  /** Telegram's Bot API, with one message from the owner waiting. */
+  let api: Server
+  let said: { chat_id: number; text: string }[]
+  let refuses = false
+
+  beforeEach(async () => {
+    said = []
+    refuses = false
+    let waiting = [
+      {
+        update_id: 1,
+        message: {
+          message_id: 1,
+          date: 1,
+          text: 'hi',
+          from: { id: 42, is_bot: false, first_name: 'Ana' },
+          chat: { id: 42, type: 'private', first_name: 'Ana' },
+        },
+      },
+    ]
+    api = createServer((request, response) => {
+      let body = ''
+      request.on('data', (part: Buffer) => (body += part.toString()))
+      request.on('end', () => {
+        const method = request.url?.split('/').at(-1) ?? ''
+        response.setHeader('content-type', 'application/json')
+        const answer = (result: unknown) => response.end(JSON.stringify({ ok: true, result }))
+        if (refuses) {
+          response.writeHead(401)
+          response.end(JSON.stringify({ ok: false, error_code: 401, description: 'Unauthorized' }))
+        } else if (method === 'getMe') {
+          answer({ id: 1, is_bot: true, first_name: 'Quill', username: 'quill_bot' })
+        } else if (method === 'getUpdates') {
+          const now = waiting
+          waiting = []
+          setTimeout(() => answer(now), now.length > 0 ? 0 : 50)
+        } else if (method === 'sendMessage') {
+          said.push(JSON.parse(body) as (typeof said)[number])
+          answer({ message_id: 2, date: 1, chat: { id: 42, type: 'private' }, text: '' })
+        } else answer(true)
+      })
+    })
+    await new Promise<void>((done) => api.listen(0, '127.0.0.1', done))
+    vi.stubEnv('TELEGRAM_API_BASE', `http://127.0.0.1:${(api.address() as AddressInfo).port}`)
+  })
+  afterEach(async () => {
+    await channels.dropChannels('quill')
+    api.closeAllConnections()
+    api.close()
+  })
+
+  it('knows its owner by the code the bot gave them, and writes to them after that', async () => {
+    expect(await channels.linkChannel('quill', 'telegram', { token: '1:s3cret' })).toBe(true)
+    expect(await channels.channelsOf('quill')).toEqual([{ id: 'telegram', state: 'code' }])
+    expect(await channels.tellOwner('quill', 'early')).toBeUndefined()
+
+    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 5000 })
+    expect(await channels.acceptCode('quill', 'telegram', '000')).toBe(false)
+    const code = /\d{6}/.exec(said[0]!.text)?.[0] ?? ''
+    expect(await channels.acceptCode('quill', 'telegram', code)).toBe(true)
+    expect(await channels.channelsOf('quill')).toEqual([{ id: 'telegram', state: 'connected' }])
+
+    await channels.tellOwner('quill', 'The report is ready.')
+    expect(said.at(-1)).toMatchObject({ chat_id: 42, text: 'The report is ready.' })
+    expect(said.map((one) => one.text)).not.toContain('early')
+  }, 20_000)
+
+  it('keeps nothing of a token the service refuses', async () => {
+    refuses = true
+    expect(await channels.linkChannel('quill', 'telegram', { token: '1:wrong' })).toBe(false)
+    expect(await channels.channelsOf('quill')).toEqual([])
+  }, 20_000)
 })

@@ -5,6 +5,8 @@ import type { BotRow, BotView } from '../../shared/bots'
 import { api } from '../lib/api'
 import { shortTime } from '../lib/time'
 import { ScrollRegion } from './ScrollRegion'
+import { Skills } from './Skills'
+import { Usage } from './Usage'
 import { Versions } from './Versions'
 
 /** Who the bot is, what it remembers, and the way out. */
@@ -54,6 +56,8 @@ export function Profile({
           <FormField.Hint>Leave it empty to use the model of the app.</FormField.Hint>
         </FormField>
       </BotProfileForm>
+      <Skills skills={bot.skills} path={`${path}/skills`} call={call} />
+      <Usage usage={bot.usage} />
       <Versions row={row} onChange={onChange} />
       <section aria-label="Memory" className="border-border border-t pt-6">
         <h3 className="font-medium">Memory</h3>

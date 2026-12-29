@@ -12,7 +12,7 @@ import { requestsOf } from './approvals.js'
 import { isBrowserWaiting } from './browser-approvals.js'
 import { DATA_DIR } from './store.js'
 import { type Bot, findBot, readTeam } from './team.js'
-import { tellOwner } from './telegram.js'
+import { tellOwner } from './channels.js'
 
 type Phase = 'doing' | 'report' | 'done' | 'canceled'
 

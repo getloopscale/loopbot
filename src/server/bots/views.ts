@@ -1,14 +1,16 @@
 import type { BotRow, BotView, ChatEntry, PendingRequest, TeamView } from '../../shared/bots.js'
 import { appModel } from '../model/connection.js'
 import { isWorking } from './agent.js'
+import { channelsOf } from './channels.js'
 import { appsOf, appToolOf } from './apps.js'
 import { requestsOf } from './approvals.js'
 import { browserRequestsOf, browserRulesOf, isBrowserWaiting } from './browser-approvals.js'
 import { inputOf, readRows, toEntries } from './conversation.js'
 import { memoriesOf } from './memory.js'
 import { routinesOf } from './routines.js'
+import { skillsFor } from './skills.js'
 import { type Bot, exampleOf, readTeam } from './team.js'
-import { telegramOf } from './telegram.js'
+import { usageOf } from './usage.js'
 
 /** What arrived without the owner asking and was not seen: a routine's report, a teammate's question. */
 function unreadIn(entries: readonly ChatEntry[], readAt: string): number {
@@ -64,7 +66,6 @@ function previewOf(toolName: string, input: Record<string, unknown>) {
 export async function botView(bot: Bot): Promise<BotView> {
   const rows = readRows(bot.sessionId)
   const examples = exampleOf(bot)
-  const telegram = await telegramOf(bot.handle)
   const requests: PendingRequest[] = (await requestsOf(bot.sessionId)).map((one) => ({
     id: one.approvalId,
     question: one.question ?? `Allow ${one.toolName}?`,
@@ -79,8 +80,10 @@ export async function botView(bot: Bot): Promise<BotView> {
     routines: await routinesOf(bot.handle),
     memories: await memoriesOf(bot.handle),
     apps: await appsOf(bot.handle),
+    skills: await skillsFor(bot.handle),
+    usage: await usageOf(bot.sessionId),
     browser: bot.browser ?? false,
     browserRules: await browserRulesOf(bot.handle),
-    ...(telegram === undefined ? {} : { telegram }),
+    channels: await channelsOf(bot.handle),
   }
 }
