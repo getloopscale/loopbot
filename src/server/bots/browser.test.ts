@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 /** One tab whose picture never changes, so it stays open until the page that watches it closes. */
 vi.mock('loopzero-host/browser', () => ({
@@ -17,7 +17,7 @@ vi.mock('loopzero-host/browser', () => ({
     }
   },
 }))
-const { browserIsFree, controlBrowser, watchBrowser } = await import('./browser.js')
+const { browserIsFree, controlBrowser, problemOf, watchBrowser } = await import('./browser.js')
 
 it('holds the browser tools of a bot while the owner has control, and no longer', async () => {
   expect(controlBrowser('scout', true)).toBe(false)
@@ -37,4 +37,15 @@ it('holds the browser tools of a bot while the owner has control, and no longer'
   page.abort()
   await click
   expect(clicked).toHaveBeenCalled()
+})
+
+describe('a computer that did not start', () => {
+  it('blames Docker only when Docker did not answer', () => {
+    const noDocker = new Error('run failed: Cannot connect to the Docker daemon at unix:///x')
+    expect(problemOf(noDocker)).toContain('Check that Docker is running')
+
+    const crashed = new Error('the observer container ended while starting: No usable sandbox!')
+    expect(problemOf(crashed)).not.toContain('Check that Docker')
+    expect(problemOf(crashed)).toContain('No usable sandbox!')
+  })
 })

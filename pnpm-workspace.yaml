@@ -25,7 +25,7 @@ allowBuilds:
   # decision is already made the day you do.
   better-sqlite3: true
   workerd: true
+# Our own packages, published from CI with provenance. Everything else waits out the release age.
 minimumReleaseAgeExclude:
-  - loopzero-ui@0.17.0
-  - loopzero@0.22.4 || 0.22.6
-  - loopzero-agents@0.19.0
+  - loopzero
+  - 'loopzero-*'

@@ -33,12 +33,8 @@ export const PUT = route()
   .body(z.object({ on: z.boolean() }))
   .handler(({ params, body }) =>
     withBot(params.handle, async (bot) => {
-      if (body.on && !(await tryBrowser(bot.handle))) {
-        return refuse(
-          422,
-          'The computer of this bot did not start. Check that Docker is running on this machine.',
-        )
-      }
+      const { problem } = body.on ? await tryBrowser(bot.handle) : {}
+      if (problem !== undefined) return refuse(422, problem)
       await changeBot(bot.handle, { browser: body.on })
       if (!body.on) await closeBrowser(bot.handle)
       return { ok: true }

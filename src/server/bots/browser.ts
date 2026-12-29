@@ -45,15 +45,24 @@ function browserOf(handle: string): SharedBrowser {
   return browser
 }
 
-/** Open it once, so the owner hears that Docker is missing now and not in the middle of a task. */
-export async function tryBrowser(handle: string): Promise<boolean> {
+/** Why a computer did not start, for the owner. */
+export function problemOf(error: unknown): string {
+  const reason = error instanceof Error ? error.message : String(error)
+  const start = 'The computer of this bot did not start.'
+  return /ENOENT|docker daemon|docker\.sock/i.test(reason)
+    ? `${start} Check that Docker is running on this machine.`
+    : `${start} ${reason.slice(0, 600)}`
+}
+
+/** Open it once, so the owner hears of a problem now and not in the middle of a task. */
+export async function tryBrowser(handle: string): Promise<{ problem?: string }> {
   try {
     await browserOf(handle).start()
-    return true
+    return {}
   } catch (error) {
     console.error(error)
     await closeBrowser(handle)
-    return false
+    return { problem: problemOf(error) }
   }
 }
 
