@@ -6,8 +6,11 @@ export const SILENT = '[SILENT]'
  * conversation as the owner, so the message itself says where it came from.
  */
 export interface Origin {
-  /** `task` is work from the board, and `report` tells a bot how the work it gave away ended. */
-  kind: 'routine' | 'bot' | 'room' | 'task' | 'report'
+  /**
+   * `task` is work from the board, and `report` tells a bot how the work it gave away ended.
+   * `owner` is the owner writing in the chat app `name`.
+   */
+  kind: 'routine' | 'bot' | 'room' | 'task' | 'report' | 'owner'
   name: string
   /** Names the turn, for one a restart may ask again. */
   turn?: string
@@ -16,7 +19,7 @@ export interface Origin {
 }
 
 const MARK =
-  /^<started-by kind="(routine|bot|room|task|report)" name="([^"\n]*)"(?: turn="([^"\n]*)")?(?: about="([^"\n]*)")? \/>\n/
+  /^<started-by kind="(routine|bot|room|task|report|owner)" name="([^"\n]*)"(?: turn="([^"\n]*)")?(?: about="([^"\n]*)")? \/>\n/
 
 const attribute = (name: string, value: string | undefined) =>
   value === undefined ? '' : ` ${name}="${value.replace(/["\n]/g, "'")}"`

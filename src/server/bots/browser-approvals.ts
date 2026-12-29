@@ -12,8 +12,7 @@ import { z } from 'zod'
 
 import type { BrowserRules, PendingRequest } from '../../shared/bots.js'
 import { DATA_DIR, jsonFile } from './store.js'
-import { findBot } from './team.js'
-import { tellOwner } from './channels.js'
+import { askOwner } from './channels.js'
 
 /** What a page in the browser of a bot sends waits for the owner. The waiting is LoopZero's. */
 
@@ -42,14 +41,7 @@ const gates = createTeamRuntime({
   store: createSqliteTeamStore({ path: join(DATA_DIR, 'browser-approvals.db') }),
   ask: () => Promise.reject(new Error('Only the owner decides what a browser sends.')),
   autopilot: () => Promise.resolve(false),
-  notifyOwner: async ({ scope, subject }) => {
-    const name = (await findBot(scope))?.profile.name ?? 'A bot'
-    const problem = await tellOwner(
-      scope,
-      `${name} needs your yes to send this from its browser:\n${String(subject.what)}\n\nOpen the app to see it and answer.`,
-    )
-    if (problem !== undefined) console.error(`No chat app took the request: ${problem}`)
-  },
+  notifyOwner: ({ scope }) => askOwner(scope),
 })
 
 /** On `globalThis` for the reason the scheduler is: see `routines.ts`. */

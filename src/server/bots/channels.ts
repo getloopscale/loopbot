@@ -1,6 +1,7 @@
-import { randomInt } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 import { GatewayIntentBits } from 'discord.js'
 import {
@@ -18,7 +19,10 @@ import { toDataURL } from 'qrcode'
 import { z } from 'zod'
 
 import { type ChannelId, CHANNELS, type ChannelView } from '../../shared/channels.js'
-import { runBot, wordsOf } from './agent.js'
+import { answerApproval, askOnce } from './agent.js'
+import { approvalsOf } from './browser-approvals.js'
+import { readRows, turnOf } from './conversation.js'
+import { noticeOf, pendingOf, readAnswer } from './requests.js'
 import { DATA_DIR, jsonFile } from './store.js'
 import { findBot } from './team.js'
 
@@ -28,10 +32,23 @@ export const channelIdSchema = z.enum(CHANNELS.map((one) => one.id))
 export const channelKeysSchema = z.record(z.string(), z.string().trim().min(1).max(500))
 type Keys = z.infer<typeof channelKeysSchema>
 
+/** A message of the owner that was not answered yet. */
+const owedSchema = z.object({
+  /** Names the turn it started, so a restart goes on with it and does not ask again. */
+  turn: z.string(),
+  text: z.string(),
+  channelId: z.string(),
+  messageId: z.string(),
+})
+type Owed = z.infer<typeof owedSchema>
+
 const linkSchema = z.object({
   keys: channelKeysSchema,
   /** The only person the bot listens to there, and the conversation they write in. */
   owner: z.object({ senderId: z.string(), channelId: z.string() }).optional(),
+  owed: z.array(owedSchema).optional(),
+  /** The request the owner was shown last there, which is the one their yes is for. */
+  asked: z.string().optional(),
 })
 type Link = z.infer<typeof linkSchema>
 type Links = Partial<Record<ChannelId, Link>>
@@ -49,6 +66,8 @@ interface Line {
   code: string
   owner: Link['owner']
   state: 'opening' | 'open' | 'closed'
+  /** Ends the turns the line waits for when it closes. */
+  closing: AbortController
 }
 /** The open lines, by bot and channel. On `globalThis` for the reason the scheduler is: see `routines.ts`. */
 const SLOT = Symbol.for('app.bots.channels')
@@ -111,14 +130,11 @@ export function listensTo(
   return owner === undefined ? bare(event.text) === bare(code) : event.sender.id === owner.senderId
 }
 
-/** What the bot answers to its owner. */
+/** What the bot answers to its owner without a turn. */
 export async function answerTo(handle: string, event: MessageEvent): Promise<string | undefined> {
-  const bot = await findBot(handle)
-  if (bot === undefined) return undefined
   if (event.text.trim() === '') return 'I can only read text here.'
   if (event.text.trim() === '/start') return await greeting(handle)
-
-  return wordsOf(await runBot(bot, undefined, event.text))
+  return undefined
 }
 
 const greeting = async (handle: string) =>
@@ -131,15 +147,109 @@ async function keepOwner(
   line: Line,
   { sender, channel }: MessageEvent,
 ): Promise<void> {
-  const link = (await linksOf(handle))[id]
-  if (link === undefined) return
   const owner = { senderId: sender.id, channelId: channel.id }
   line.owner = owner
-  await saveLink(handle, id, { ...link, owner })
+  await changeLink(handle, id, (link) => ({ ...link, owner }))
+}
+
+/** Send `text` in answer to the message `replyTo`. `false`: the service did not take it. */
+async function reply(
+  { adapter }: Line,
+  { channelId, messageId }: Pick<Owed, 'channelId' | 'messageId'>,
+  text: string,
+): Promise<boolean> {
+  const failure = await deliverText(adapter, channelId, text, 'dm', undefined, {
+    replyTo: messageId,
+  })
+  if (failure !== undefined) console.error(`${adapter.platform} did not take an answer: ${failure}`)
+  return failure === undefined
+}
+
+/** Take a message of the owner to its last word, past their approvals and a restart, and answer it. */
+async function answerOwed(handle: string, id: ChannelId, line: Line, owed: Owed): Promise<void> {
+  const { signal } = line.closing
+  try {
+    const bot = await findBot(handle)
+    if (bot === undefined) return
+    const origin = { kind: 'owner' as const, name: nameOf(id), turn: owed.turn }
+    const text = await askOnce(bot, origin, owed.text, signal).catch((error: unknown) => {
+      signal.throwIfAborted()
+      return error instanceof Error ? error.message : String(error)
+    })
+    while (line.state !== 'open') await sleep(1000, undefined, { signal })
+    if (!(await reply(line, owed, text))) return
+    await changeLink(handle, id, (link) => ({
+      ...link,
+      owed: link.owed?.filter((one) => one.turn !== owed.turn),
+    }))
+  } catch (error) {
+    // The app or the line closed. What is owed is kept, and goes on when the line opens again.
+    if (!signal.aborted) console.error(`${nameOf(id)} of ${handle} left a message open.`, error)
+  }
+}
+
+/** A message that arrives while the bot waits for the owner is their answer, or has to wait. */
+async function decide(
+  handle: string,
+  id: ChannelId,
+  line: Line,
+  { text, ...where }: Pick<Owed, 'text' | 'channelId' | 'messageId'>,
+): Promise<boolean> {
+  const bot = await findBot(handle)
+  if (bot === undefined) return false
+  const pending = await pendingOf(bot)
+  const [first] = pending
+  if (first === undefined) return false
+
+  const yes = readAnswer(text)
+  const { asked } = (await linksOf(handle))[id] ?? {}
+  const request = pending.find((one) => one.id === asked)
+  if (yes === undefined || request === undefined) {
+    // Kept before it is shown, so that a quick answer finds it.
+    await changeLink(handle, id, (link) => ({ ...link, asked: first.id }))
+    await reply(
+      line,
+      where,
+      `I can start on that after this.\n\n${noticeOf(bot.profile.name, first)}`,
+    )
+    return true
+  }
+  await reply(line, where, yes ? 'On it.' : 'All right, I will not do that.')
+  if (request.browser === true) {
+    await approvalsOf(handle).answer(request.id, { send: yes })
+    if (pending.length > 1) await askOwner(handle)
+    return true
+  }
+  const turn = await answerApproval(bot, request.id, yes)
+  // A turn with a name has someone who waits for its last word. Nobody does for a routine's.
+  if (turnOf(readRows(bot.sessionId)) !== undefined) return true
+  if (turn.status === 'done') await reply(line, where, turn.text)
+  if (turn.status === 'error') await reply(line, where, turn.error)
+  return true
+}
+
+/** What the owner wrote, from the moment it arrives. */
+async function hear(handle: string, id: ChannelId, line: Line, event: MessageEvent): Promise<void> {
+  const { text } = event
+  const where = { channelId: event.channel.id, messageId: inboundMessageId(event) }
+  const isNew = line.owner === undefined
+  // The address of a chat can change, and what a routine finds goes to the last one.
+  if (line.owner?.channelId !== event.channel.id) await keepOwner(handle, id, line, event)
+  const known = isNew ? await greeting(handle) : await answerTo(handle, event)
+  if (known !== undefined) return void (await reply(line, where, known))
+  if (await decide(handle, id, line, { text, ...where })) return
+
+  const owed = { turn: randomUUID(), text, ...where }
+  await changeLink(handle, id, (link) => ({ ...link, owed: [...(link.owed ?? []), owed] }))
+  await answerOwed(handle, id, line, owed)
 }
 
 /** Open a line. For WhatsApp it goes on after this returns, until the owner scans the code. */
-async function openLine(handle: string, id: ChannelId, { keys, owner }: Link): Promise<boolean> {
+async function openLine(
+  handle: string,
+  id: ChannelId,
+  { keys, owner, owed = [] }: Link,
+): Promise<boolean> {
   const adapter = adapterFor(id, keys, folderOf(handle, id))
   const runner = new GatewayRunner({
     adapters: [adapter],
@@ -150,19 +260,7 @@ async function openLine(handle: string, id: ChannelId, { keys, owner }: Link): P
       line.state = state === 'connected' ? 'open' : state === 'retrying' ? 'opening' : 'closed'
     },
     hooks: [{ name: 'owner', pre_inbound: ({ event }) => ({ block: !listensTo(line, event) }) }],
-    handler: async (event) => {
-      const isNew = line.owner === undefined
-      // The address of a chat can change, and what a routine finds goes to the last one.
-      if (line.owner?.channelId !== event.channel.id) await keepOwner(handle, id, line, event)
-      const text = isNew ? await greeting(handle) : await answerTo(handle, event)
-      if (text === undefined) return
-      const failure = await deliverText(adapter, event.channel.id, text, 'dm', undefined, {
-        replyTo: inboundMessageId(event),
-      })
-      if (failure !== undefined) {
-        console.error(`${nameOf(id)} did not take the answer of ${handle}: ${failure}`)
-      }
-    },
+    handler: (event) => hear(handle, id, line, event),
   })
   const line: Line = {
     runner,
@@ -170,8 +268,10 @@ async function openLine(handle: string, id: ChannelId, { keys, owner }: Link): P
     code: newCode(),
     owner,
     state: 'opening',
+    closing: new AbortController(),
   }
   lines().set(lineKey(handle, id), line)
+  for (const one of owed) void answerOwed(handle, id, line, one)
   const started = runner.start()
   if (id === 'whatsapp') {
     started.catch((error: unknown) => {
@@ -187,6 +287,7 @@ async function openLine(handle: string, id: ChannelId, { keys, owner }: Link): P
 async function closeLine(handle: string, id: ChannelId): Promise<void> {
   const line = lines().get(lineKey(handle, id))
   lines().delete(lineKey(handle, id))
+  line?.closing.abort()
   await line?.runner.stop()
 }
 
@@ -194,6 +295,12 @@ const linksOf = async (handle: string): Promise<Links> => (await file.read())[ha
 
 const saveLink = (handle: string, id: ChannelId, link: Link | undefined) =>
   file.update((all) => ({ ...all, [handle]: { ...all[handle], [id]: link } }))
+
+const changeLink = (handle: string, id: ChannelId, change: (link: Link) => Link) =>
+  file.update((all) => {
+    const link = all[handle]?.[id]
+    return link === undefined ? all : { ...all, [handle]: { ...all[handle], [id]: change(link) } }
+  })
 
 /** Put a bot in a channel. `false`: the service refused the keys, and nothing was kept. */
 export async function linkChannel(handle: string, id: ChannelId, keys: Keys): Promise<boolean> {
@@ -277,6 +384,18 @@ export async function tellOwner(handle: string, text: string): Promise<string | 
     }),
   )
   return sent.includes(undefined) ? undefined : sent[0]
+}
+
+/** Show the owner, in every channel of a bot, the request that waits first. */
+export async function askOwner(handle: string): Promise<void> {
+  const bot = await findBot(handle)
+  const [first] = bot === undefined ? [] : await pendingOf(bot)
+  if (bot === undefined || first === undefined) return
+  for (const id of Object.keys(await linksOf(handle)) as ChannelId[]) {
+    await changeLink(handle, id, (link) => ({ ...link, asked: first.id }))
+  }
+  const problem = await tellOwner(handle, noticeOf(bot.profile.name, first))
+  if (problem !== undefined) console.error(`No chat app took the request: ${problem}`)
 }
 
 export async function startChannels(): Promise<() => Promise<void>> {

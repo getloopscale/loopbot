@@ -27,7 +27,7 @@
     "hast-util-sanitize": "^5.0.0",
     "hast-util-to-jsx-runtime": "^2.0.0",
     "linkedom": "^0.18.15",
-    "loopzero": "^0.23.1",
+    "loopzero": "^0.24.0",
     "loopzero-agent-store": "^0.2.0",
     "loopzero-agents": "^0.21.2",
     "loopzero-board": "^0.4.0",

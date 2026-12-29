@@ -256,6 +256,41 @@ describe('a chat app', () => {
     expect(said.map((one) => one.reply_parameters?.message_id)).toEqual([code, code + 1, undefined])
   }, 20_000)
 
+  it('sends what waits in the browser once the owner says yes in the chat', async () => {
+    const { approvalsOf } = await import('./browser-approvals.js')
+    await channels.linkChannel('quill', 'telegram', { token: '1:s3cret' })
+    const [view] = await channels.channelsOf('quill')
+    writes(42, view!.code!)
+    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 5000 })
+
+    let sent = 0
+    const approvals = approvalsOf('quill')
+    const gate = await approvals.gateOptions()
+    approvals.beforeTool({})
+    gate.onRequest({
+      url: 'https://shop.example/orders',
+      method: 'POST',
+      headers: {},
+      body: 'item=lamp',
+      hasBody: true,
+      resourceType: 'Document',
+      targetId: 'tab',
+      pageUrl: 'https://shop.example/',
+      send: () => {
+        sent += 1
+        return Promise.resolve({ sent: true, status: 201 })
+      },
+      drop: () => Promise.resolve(),
+    })
+    await vi.waitFor(() => expect(said).toHaveLength(2), { timeout: 5000 })
+    expect(said[1]?.text).toMatch(/Send this to shop\.example\?[^]*item=lamp/)
+    expect(sent).toBe(0)
+
+    writes(42, 'yes')
+    await vi.waitFor(() => expect(sent).toBe(1), { timeout: 5000 })
+    expect(approvals.requests()).toEqual([])
+  }, 20_000)
+
   it('keeps nothing of a token the service refuses', async () => {
     refuses = true
     expect(await channels.linkChannel('quill', 'telegram', { token: '1:wrong' })).toBe(false)

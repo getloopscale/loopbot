@@ -107,7 +107,14 @@ export function toEntries(rows: readonly Row[]): ChatEntry[] {
       origin = read.origin
       if (read.text === '') continue
       if (origin === undefined) entries.push({ id: message.id, from: 'person', text, ...when })
-      else if (origin.kind === 'bot') {
+      else if (origin.kind === 'owner') {
+        // A turn that a restart asked again is still one message.
+        const { turn = message.id } = origin
+        if (!announced.has(turn)) {
+          entries.push({ id: message.id, from: 'person', text: read.text, ...when })
+        }
+        announced.add(turn)
+      } else if (origin.kind === 'bot') {
         const { name } = origin
         entries.push({ id: message.id, from: 'teammate', name, text: read.text, ...when })
       }
@@ -189,6 +196,14 @@ export function turnIn(
     last?.type === 'assistant' && !blocksOf(last).some((block) => block.type === 'tool_use')
   if (last !== undefined && ended) return { state: 'answered', text: textOf(last) }
   return { state: 'open', decided: own.some((row) => row.subtype === 'tool_decisions') }
+}
+
+/** The name of the turn the conversation ended in, when it has one. */
+export function turnOf(rows: readonly Row[]): string | undefined {
+  const asked = threadToUIMessages(rows).findLast((one) => one.role === 'user')
+  const said = (asked?.parts ?? []) as readonly Part[]
+  const text = said.find((one) => one.type === 'text')?.text
+  return typeof text === 'string' ? readOrigin(text).origin?.turn : undefined
 }
 
 /** What the tool call `toolUseId` was asked to do. */

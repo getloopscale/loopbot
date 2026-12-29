@@ -1,14 +1,15 @@
-import type { BotRow, BotView, ChatEntry, PendingRequest, TeamView } from '../../shared/bots.js'
+import type { BotRow, BotView, ChatEntry, TeamView } from '../../shared/bots.js'
 import { modelConnection } from '../model/connection.js'
 import { isWorking } from './agent.js'
 import { channelsOf } from './channels.js'
-import { appsOf, appToolOf } from './apps.js'
+import { appsOf } from './apps.js'
 import { requestsOf } from './approvals.js'
-import { browserRequestsOf, browserRulesOf, isBrowserWaiting } from './browser-approvals.js'
+import { browserRulesOf, isBrowserWaiting } from './browser-approvals.js'
 import { codingOf } from './code.js'
-import { inputOf, readRows, toEntries } from './conversation.js'
+import { readRows, toEntries } from './conversation.js'
 import { loopClawOf } from './loopclaw.js'
 import { memoriesOf } from './memory.js'
+import { pendingOf } from './requests.js'
 import { routinesOf } from './routines.js'
 import { skillsFor } from './skills.js'
 import { type Bot, exampleOf, readTeam } from './team.js'
@@ -53,34 +54,17 @@ export async function teamView(): Promise<TeamView> {
   }
 }
 
-function previewOf(toolName: string, input: Record<string, unknown>) {
-  const { title, body } = input
-  if (typeof title === 'string' && typeof body === 'string') {
-    return { subject: title, preview: body }
-  }
-  const json = JSON.stringify(input, null, 2)
-  return {
-    subject: appToolOf(toolName)?.tool ?? toolName,
-    preview: ['```json', json, '```'].join('\n'),
-  }
-}
-
 export async function botView(bot: Bot): Promise<BotView> {
   const rows = readRows(bot.sessionId)
   const loopclaw = await loopClawOf(bot.handle)
   const coding = codingOf(bot.handle)
   const examples = exampleOf(bot)
-  const requests: PendingRequest[] = (await requestsOf(bot.sessionId)).map((one) => ({
-    id: one.approvalId,
-    question: one.question ?? `Allow ${one.toolName}?`,
-    ...previewOf(one.toolName, inputOf(rows, one.toolUseId)),
-  }))
   return {
     handle: bot.handle,
     sessionId: bot.sessionId,
     examples: examples.length,
     entries: [...examples, ...toEntries(rows)],
-    requests: [...requests, ...browserRequestsOf(bot.handle)],
+    requests: await pendingOf(bot),
     routines: await routinesOf(bot.handle),
     memories: await memoriesOf(bot.handle),
     apps: await appsOf(bot.handle),

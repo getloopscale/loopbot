@@ -4,7 +4,7 @@ import { AgentBuilder, defineAgentSource, type HookHandlers } from 'loopzero-age
 import { createWebFetchTool } from 'loopzero-agents/tools'
 import { createReadableContentExtractor } from 'loopzero-sdk-tools/web-fetch-readable'
 import { Provider } from 'loopzero-sdk'
-import { type AgentTurnResult, runAgentTurn } from 'loopzero/server/agent'
+import { type AgentTurnResult, answerAgentApproval, runAgentTurn } from 'loopzero/server/agent'
 import { z } from 'zod'
 
 import { modelConnection } from '../model/connection.js'
@@ -12,6 +12,7 @@ import { appAccessOf } from './apps.js'
 import { APPROVAL_WAIT_MS, requestsOf } from './approvals.js'
 import { browserAccessOf, browserIsFree, isBrowserTool } from './browser.js'
 import { approvalsOf, isBrowserWaiting } from './browser-approvals.js'
+import { askOwner } from './channels.js'
 import { calculateTool } from './calculate.js'
 import { readRows, turnIn } from './conversation.js'
 import { writeCodeTool } from './code.js'
@@ -37,7 +38,7 @@ const readPageTool = createWebFetchTool({
 interface Turns {
   /** The bots answering right now because of a routine, a teammate, the room or a chat app. */
   working: Set<string>
-  /** The bots answering the owner on the screen. */
+  /** The bots answering the owner on the screen, or going on after the owner's answer. */
   onScreen: Set<string>
   /** Settles when the last turn asked of a bot ends. */
   queues: Map<string, Promise<unknown>>
@@ -244,7 +245,6 @@ function inTurn<T>(handle: string, work: () => Promise<T>): Promise<T> {
 /** Run one turn of `bot` that did not start on its screen, in the bot's own conversation. */
 export async function runBot(
   bot: Bot,
-  /** Absent when it is the owner writing from somewhere else, such as Telegram or Slack. */
   origin: Origin | undefined,
   message: string,
   signal?: AbortSignal,
@@ -262,15 +262,39 @@ export async function runBot(
     }
     working.add(bot.handle)
     try {
-      return await runAgentTurn({
+      const turn = await runAgentTurn({
         agent: botAgent,
         agentName: AGENT,
         sessionId: bot.sessionId,
         message: origin === undefined ? message : markOrigin(origin, message),
         ...(signal === undefined ? {} : { signal }),
       })
+      if (turn.status === 'waiting') await askOwner(bot.handle)
+      return turn
     } finally {
       working.delete(bot.handle)
+    }
+  })
+}
+
+/**
+ * The owner answered a request away from the screen. The turn goes on, and this resolves when it
+ * ends. Two answers at once count as one.
+ */
+export function answerApproval(bot: Bot, approvalId: string, approved: boolean) {
+  return inTurn(bot.handle, async () => {
+    onScreen.add(bot.handle)
+    try {
+      const turn = await answerAgentApproval({
+        agent: botAgent,
+        agentName: AGENT,
+        approvalId,
+        approved,
+      })
+      if (turn.status === 'waiting') await askOwner(bot.handle)
+      return turn
+    } finally {
+      onScreen.delete(bot.handle)
     }
   })
 }
@@ -279,7 +303,7 @@ export async function runBot(
 export function wordsOf(turn: AgentTurnResult): string {
   if (turn.status === 'error') return turn.error
   if (turn.status === 'done') return turn.text
-  return `${turn.text}\n\nI need your approval to go on. Open the app to answer.`.trim()
+  return `${turn.text}\n\nI need your approval to go on.`.trim()
 }
 
 /** How often a turn that waits for the owner is looked at. */
@@ -313,7 +337,15 @@ export async function askOnce(
     const found = turnIn(rows, origin.turn)
     if (found.state === 'answered') return found.text
     const goesOn = waitedAt === 0 && found.state === 'open' && found.decided
-    if (goesOn || onScreen.has(bot.handle) || (await isWaiting())) waitedAt = Date.now()
+    const isBusy = onScreen.has(bot.handle) || (await isWaiting())
+    if (found.state === 'absent') {
+      // Nothing of this turn can be lost yet, so it starts as soon as the bot is free.
+      if (isBusy) {
+        await sleep(LOOK_MS, undefined, { signal })
+        continue
+      }
+      waitedAt = 0
+    } else if (goesOn || isBusy) waitedAt = Date.now()
     const lastSaid = Date.parse(String(rows.at(-1)?.timestamp)) || 0
     if (waitedAt > 0 && Date.now() - Math.max(waitedAt, lastSaid) < QUIET_MS) {
       await sleep(LOOK_MS, undefined, { signal })
