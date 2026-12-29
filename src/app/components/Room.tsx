@@ -77,7 +77,7 @@ export function Room({ team, onBack }: { team: readonly BotRow[]; onBack: () => 
 }
 
 /** How a bot that left the team is still shown. */
-const FORMER = {
+export const FORMER = {
   role: '',
   voice: '',
   instructions: '',

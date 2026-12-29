@@ -1,6 +1,7 @@
-import { BotComputerPanel, type BotComputerState, Switch } from 'loopzero-ui'
+import { BotComputerPanel, type BotComputerState, Button, Switch } from 'loopzero-ui'
 import { type KeyboardEvent, type PointerEvent, useId, useState } from 'react'
 
+import type { BrowserRules } from '../../shared/bots'
 import { api } from '../lib/api'
 import { useSend } from '../hooks/use-send'
 import { Problem } from './Problem'
@@ -10,12 +11,16 @@ export function Computer({
   name,
   on,
   path,
+  rules,
   onChange,
+  onRule,
 }: {
   name: string
   on: boolean
   path: string
+  rules: BrowserRules
   onChange: (on: boolean) => Promise<void>
+  onRule: (what: string, allow: boolean) => Promise<void>
 }) {
   const id = useId()
   const { busy, error, run } = useSend()
@@ -33,7 +38,8 @@ export function Computer({
             Browser
           </label>
           <p className="text-muted-foreground text-sm">
-            For sites that only work in a browser. You can take it over at any time.
+            For sites that only work in a browser. What a page sends waits for your yes, and you can
+            take the browser over at any time.
           </p>
         </div>
         <Switch
@@ -59,7 +65,61 @@ export function Computer({
           <Screen name={name} path={path} inControl={state === 'person'} />
         </BotComputerPanel>
       ) : null}
+      <RuleList
+        title="Goes out without asking"
+        items={rules.allowed.map((what) => ({ what }))}
+        action="Ask me again"
+        onAct={(what) => onRule(what, false)}
+      />
+      <RuleList
+        title="Stopped: pages tried this by themselves"
+        items={rules.stopped}
+        action="Always allow"
+        onAct={(what) => onRule(what, true)}
+      />
     </section>
+  )
+}
+
+function RuleList({
+  title,
+  items,
+  action,
+  onAct,
+}: {
+  title: string
+  items: readonly { what: string; times?: number }[]
+  action: string
+  onAct: (what: string) => Promise<void>
+}) {
+  const { busy, error, run } = useSend()
+  if (items.length === 0) return null
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-muted-foreground">
+        {title} ({items.length})
+      </summary>
+      <ul className="mt-2 grid gap-2">
+        {items.map(({ what, times }) => (
+          <li key={what} className="flex items-center justify-between gap-4">
+            <span className="min-w-0 break-all font-mono text-xs">
+              {what}
+              {times === undefined || times === 1 ? '' : ` ×${times}`}
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              aria-label={`${action}: ${what}`}
+              onClick={() => void run(() => onAct(what))}
+            >
+              {action}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <Problem>{error}</Problem>
+    </details>
   )
 }
 

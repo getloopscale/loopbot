@@ -2,7 +2,8 @@
 
 A team of bots that works for you, built with [LoopZero](https://getloopscale.com). Each bot has a
 job, a conversation, a memory and routines that run on a schedule. It can use your other apps and
-answer you in Telegram, and it asks you before it publishes a post or uses an app.
+answer you in Telegram, and it asks you before it publishes a post, uses an app or sends something from
+its browser. Bots pass tasks to each other, on a board you can see.
 
 Everything is kept in files on this computer. There is no database to set up.
 
@@ -37,9 +38,11 @@ Each bot has its own, under **Connections**.
   later stays out until you press restart.
 - **A computer**: Chromium in a Docker container of its own, for sites that a plain read cannot open. You
   watch it live and take it over for a login or a captcha, and the login stays after a restart. It opens
-  public sites only, never a service on your machine or network. The first start downloads
-  its image. What the bot does on a site is not held for your approval yet: do not sign it in to an account
-  where a wrong click costs you.
+  public sites only, never a service on your machine or network. Its image is
+  downloaded when LoopBot starts. What a page is about to send, such as a form or an order, waits for your
+  yes, and you see the address and the content first. **Always allow** stops the question for that address.
+  What a page tries to send by itself is stopped and listed there. While you have the browser, nothing is
+  held.
 - **Telegram**: write `/newbot` to [@BotFather](https://t.me/BotFather) and paste the token it gives you.
   Then write to your bot: it answers with your id, which you save on the same screen. From there on it
   answers only you, and sends you what its routines find.
@@ -60,6 +63,8 @@ To run one bot on another model, write it under **Profile** as `provider/model`,
 | the models on offer                       | `src/server/model/connection.ts`                                |
 | where an approved post goes               | `src/server/bots/posts.ts`                                      |
 | where a routine's report also goes        | `src/server/bots/routines.ts`                                   |
+| what the browser may send                 | `src/server/bots/browser-approvals.ts`                          |
+| the tasks, the versions                   | `tasks.ts` and `team.ts`, beside it                             |
 | the apps, the browser, Telegram, the room | `apps.ts`, `browser.ts`, `telegram.ts` and `room.ts`, beside it |
 | the screen                                | `src/app/`                                                      |
 
@@ -68,11 +73,11 @@ and the bot is read when each turn starts, so a change you save on screen applie
 
 ## What is kept, and where
 
-| What                                                                                  | Where                                            |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| bots, rules, memories, routines, open requests, posts, tokens of apps and of Telegram | `.data/bots/`, or the folder in `BOTS_DATA_DIR`  |
-| the pasted model key                                                                  | `.data/bots/model/`                              |
-| conversations and the ChatGPT sign-in                                                 | `~/.loopzero/`, with the other LoopZero sessions |
+| What                                                                                    | Where                                            |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| bots, rules, memories, routines, tasks, requests, posts, tokens of apps and of Telegram | `.data/bots/`, or the folder in `BOTS_DATA_DIR`  |
+| the pasted model key                                                                    | `.data/bots/model/`                              |
+| conversations and the ChatGPT sign-in                                                   | `~/.loopzero/`, with the other LoopZero sessions |
 
 The installer keeps all of it under `~/.loopbot`. `.data/` is out of git. Deleting a bot on screen deletes its conversation, memories, routines and
 connections. Published posts stay.
@@ -86,6 +91,9 @@ connections. Published posts stay.
   browser stays signed in for 30 days.
 - **Use HTTPS outside your own machine.** Put a proxy with a certificate in front, and set `LOOPBOT_URL`
   to its address so the link points there.
+- **What the browser gate cannot see.** It holds every `POST`, `PUT`, `PATCH` and `DELETE`, and a `GET` whose
+  address names an action, such as `/items/3/delete`. A site that acts on a plain address, such as `/go?id=3`,
+  gets through. A live connection (WebSocket) is refused until you allow the site.
 - **One process.** The files are not meant for several copies of the app at once.
 - **Apps connect by address.** An app that asks you to sign in through the browser (OAuth), or that runs
   as a command, has to be added in `src/server/bots/apps.ts`.

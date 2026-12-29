@@ -12,6 +12,7 @@ import {
   startBrowserScreencast,
 } from 'loopzero-host/browser'
 
+import { gateFor, gateIsUp } from './browser-approvals.js'
 import { launchComputer } from './computer.js'
 import { DATA_DIR } from './store.js'
 import type { Bot } from './team.js'
@@ -40,7 +41,14 @@ function browserOf(handle: string): SharedBrowser {
   const { browsers } = open()
   const known = browsers.get(handle)
   if (known !== undefined) return known
-  const browser = createSharedBrowser(join(DATA_DIR, 'browsers', handle), launchComputer)
+  const browser = createSharedBrowser(join(DATA_DIR, 'browsers', handle), async (profileDir) => {
+    const computer = await launchComputer(
+      profileDir,
+      await gateFor(handle, () => open().taken.has(handle)),
+    )
+    gateIsUp(handle, computer.gate)
+    return computer
+  })
   browsers.set(handle, browser)
   return browser
 }
@@ -86,7 +94,15 @@ export async function browserAccessOf(
   if (bot.browser !== true) return {}
   const { endpoint, headers } = await browserOf(bot.handle).connect()
   return {
-    browser: browserMcpServer({ mode: 'shared', cdpEndpoint: endpoint, cdpHeaders: headers }),
+    browser: browserMcpServer({
+      mode: 'shared',
+      cdpEndpoint: endpoint,
+      cdpHeaders: headers,
+      // One turn at a time, so the bot comes back to the page it left.
+      tab: 'last',
+      // A person clicks and types. Code of the model in a page would be one more thing to trust.
+      deny: ['browser_evaluate'],
+    }),
   }
 }
 
@@ -159,9 +175,11 @@ export function controlBrowser(handle: string, on: boolean): boolean {
   return true
 }
 
+export const isBrowserTool = (tool: string): boolean => tool.startsWith('mcp_browser_')
+
 /** Before a bot uses a tool: a tool of its browser waits until the owner gives the browser back. */
 export async function browserIsFree(handle: string, tool: string): Promise<void> {
-  if (tool.startsWith('mcp_browser_')) await open().taken.get(handle)?.back
+  if (isBrowserTool(tool)) await open().taken.get(handle)?.back
 }
 
 /** Pass on what the owner did. A mouse position comes as a share of the picture, from 0 to 1. */

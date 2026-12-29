@@ -29,6 +29,29 @@ export const publishPostTool = tool('publish_post')
   .execute(async ({ title, body }) => `Published at posts/${(await publishPost(title, body)).id}`)
   .build()
 
+export function handOverTool(
+  names: readonly string[],
+  handOver: (task: { name: string; title: string; details: string }) => Promise<string>,
+) {
+  return tool('hand_over_task')
+    .describe(
+      `Give a piece of work to another bot of the team, on the board the owner sees. Use it for work that takes several steps; for a quick question, ask. It works on its own, and you are told here when it is done, so do not wait for it. The team: ${names.join(', ')}.`,
+    )
+    .input(
+      z.object({
+        name: z.string(),
+        title: z.string().trim().min(3).max(120).describe('The task in a few words.'),
+        details: z
+          .string()
+          .trim()
+          .min(1)
+          .describe('Everything needed to do it. The teammate cannot see this conversation.'),
+      }),
+    )
+    .execute(async (task) => await handOver(task))
+    .build()
+}
+
 export function askTeammateTool(
   names: readonly string[],
   ask: (name: string, question: string) => Promise<string>,

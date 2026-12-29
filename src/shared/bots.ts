@@ -44,6 +44,15 @@ export interface PendingRequest {
   subject: string
   /** Exactly what will be done, as Markdown, so the owner approves the thing and not a summary. */
   preview: string
+  /** On: a page in the browser of the bot wants to send it. */
+  browser?: boolean
+}
+
+/** What the browser of a bot sends without asking, and what it did not let pages send by themselves. */
+export interface BrowserRules {
+  /** As `POST example.com/search`, or `LIVE example.com` for a live connection. */
+  allowed: string[]
+  stopped: { what: string; times: number }[]
 }
 
 /** One time a routine ran. */
@@ -103,9 +112,28 @@ export interface RoomView {
   working: string[]
 }
 
+/** A piece of work on the board of the team. */
+export interface TaskView {
+  id: string
+  title: string
+  details: string
+  /** The bot that does it. */
+  to: string
+  /** The bot that asked for it. Absent: the owner. */
+  from?: string
+  state: 'working' | 'waiting' | 'done' | 'failed' | 'canceled'
+  /** The bot whose turn it is: the one that does it, or the one that is told the result. */
+  on: string
+  /** What came out of it, or why it did not. */
+  outcome?: string
+  updatedAt: string
+}
+
 /** One row of the team list. */
 export interface BotRow {
   handle: string
+  /** The version of the profile in use. */
+  version: number
   profile: BotProfile
   /** The ready-made bot it came from, so the gallery can mark it as added. */
   madeFrom?: string
@@ -156,5 +184,6 @@ export interface BotView {
   apps: AppView[]
   /** On: the bot has a browser of its own. */
   browser: boolean
+  browserRules: BrowserRules
   telegram?: TelegramView
 }

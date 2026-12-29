@@ -1,13 +1,16 @@
+import { AgentConflictError } from 'loopzero-agent-store'
 import { route } from 'loopzero/server/define'
+import { z } from 'zod'
 
 import { disconnectAppsOf } from '../../../bots/apps.js'
 import { dropRequests } from '../../../bots/approvals.js'
 import { closeBrowser } from '../../../bots/browser.js'
+import { forgetBrowserRules } from '../../../bots/browser-approvals.js'
 import { deleteConversation } from '../../../bots/conversation.js'
-import { handleParam, withBot } from '../../../bots/http.js'
+import { handleParam, refuse, withBot } from '../../../bots/http.js'
 import { forgetEverything } from '../../../bots/memory.js'
 import { removeRoutinesOf } from '../../../bots/routines.js'
-import { changeBot, profileSchema, removeBot } from '../../../bots/team.js'
+import { profileSchema, removeBot, saveProfile } from '../../../bots/team.js'
 import { unlinkTelegram } from '../../../bots/telegram.js'
 import { botView } from '../../../bots/views.js'
 import { ownerOnly } from '../../../owner/access.js'
@@ -21,10 +24,19 @@ export const GET = route()
 export const PUT = route()
   .policy(ownerOnly)
   .params(handleParam)
-  .body(profileSchema)
+  .body(profileSchema.extend({ basedOn: z.number().int().optional() }))
   .handler(({ params, body }) =>
     withBot(params.handle, async (bot) => {
-      await changeBot(bot.handle, { profile: body })
+      const { basedOn, ...profile } = body
+      try {
+        await saveProfile(bot.handle, profile, basedOn)
+      } catch (error) {
+        if (!(error instanceof AgentConflictError)) throw error
+        return refuse(
+          409,
+          'This bot was changed somewhere else. Open its profile again to see how it is now.',
+        )
+      }
       return { ok: true }
     }),
   )
@@ -41,6 +53,7 @@ export const DELETE = route()
       await removeRoutinesOf(bot.handle)
       await disconnectAppsOf(bot.handle)
       await closeBrowser(bot.handle)
+      await forgetBrowserRules(bot.handle)
       await dropRequests(bot.sessionId)
       await forgetEverything(bot.handle)
       await deleteConversation(bot.sessionId)

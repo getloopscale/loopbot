@@ -6,22 +6,36 @@ export const SILENT = '[SILENT]'
  * conversation as the owner, so the message itself says where it came from.
  */
 export interface Origin {
-  kind: 'routine' | 'bot' | 'room'
+  /** `task` is work from the board, and `report` tells a bot how the work it gave away ended. */
+  kind: 'routine' | 'bot' | 'room' | 'task' | 'report'
   name: string
+  /** Names the turn, for one a restart may ask again. */
+  turn?: string
+  /** What the owner reads in place of the message, which is written for the bot. */
+  about?: string
 }
 
-const MARK = /^<started-by kind="(routine|bot|room)" name="([^"\n]*)" \/>\n/
+const MARK =
+  /^<started-by kind="(routine|bot|room|task|report)" name="([^"\n]*)"(?: turn="([^"\n]*)")?(?: about="([^"\n]*)")? \/>\n/
 
-export function markOrigin(origin: Origin, text: string): string {
-  return `<started-by kind="${origin.kind}" name="${origin.name.replace(/["\n]/g, "'")}" />\n${text}`
+const attribute = (name: string, value: string | undefined) =>
+  value === undefined ? '' : ` ${name}="${value.replace(/["\n]/g, "'")}"`
+
+export function markOrigin({ kind, name, turn, about }: Origin, text: string): string {
+  return `<started-by kind="${kind}"${attribute('name', name)}${attribute('turn', turn)}${attribute('about', about)} />\n${text}`
 }
 
 export function readOrigin(text: string): { origin?: Origin; text: string } {
   const found = MARK.exec(text)
   if (found === null) return { text }
-  const [mark, kind, name] = found
+  const [mark, kind, name, turn, about] = found
   return {
-    origin: { kind: kind as Origin['kind'], name: name ?? '' },
+    origin: {
+      kind: kind as Origin['kind'],
+      name: name ?? '',
+      ...(turn === undefined ? {} : { turn }),
+      ...(about === undefined ? {} : { about }),
+    },
     text: text.slice(mark.length),
   }
 }

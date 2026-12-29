@@ -3,6 +3,7 @@ import { appModel } from '../model/connection.js'
 import { isWorking } from './agent.js'
 import { appsOf, appToolOf } from './apps.js'
 import { requestsOf } from './approvals.js'
+import { browserRequestsOf, browserRulesOf, isBrowserWaiting } from './browser-approvals.js'
 import { inputOf, readRows, toEntries } from './conversation.js'
 import { memoriesOf } from './memory.js'
 import { routinesOf } from './routines.js'
@@ -24,10 +25,11 @@ async function rowOf(bot: Bot): Promise<BotRow> {
   const last = [...exampleOf(bot), ...entries]
     .flatMap((one) => (one.from === 'work' ? [] : [one]))
     .at(-1)
-  const waiting = (await requestsOf(bot.sessionId)).length > 0
+  const waiting = isBrowserWaiting(bot.handle) || (await requestsOf(bot.sessionId)).length > 0
   const busy = isWorking(bot.handle) ? 'working' : 'idle'
   return {
     handle: bot.handle,
+    version: bot.version,
     profile: bot.profile,
     ...(bot.madeFrom === undefined ? {} : { madeFrom: bot.madeFrom }),
     state: waiting ? 'waiting' : busy,
@@ -73,11 +75,12 @@ export async function botView(bot: Bot): Promise<BotView> {
     sessionId: bot.sessionId,
     examples: examples.length,
     entries: [...examples, ...toEntries(rows)],
-    requests,
+    requests: [...requests, ...browserRequestsOf(bot.handle)],
     routines: await routinesOf(bot.handle),
     memories: await memoriesOf(bot.handle),
     apps: await appsOf(bot.handle),
     browser: bot.browser ?? false,
+    browserRules: await browserRulesOf(bot.handle),
     ...(telegram === undefined ? {} : { telegram }),
   }
 }

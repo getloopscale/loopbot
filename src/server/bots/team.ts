@@ -1,9 +1,16 @@
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+
+import { type AgentConfig, AgentConflictError, defineAgentStore } from 'loopzero-agent-store'
+import { createSqliteAgentStorage } from 'loopzero-agent-store/sqlite'
+import { AgentBuilder } from 'loopzero-agents'
 import type { BotFaceLook } from 'loopzero-ui/bot-face'
 import { z } from 'zod'
 
 import type { BotProfile } from '../../shared/bots.js'
 import { findReadyMade, type ReadyMadeBot } from '../../shared/ready-made.js'
-import { jsonFile } from './store.js'
+import { DATA_DIR, jsonFile } from './store.js'
 
 /** The look is drawn by the component library, which ignores a value it does not know. */
 const faceSchema = z.custom<BotFaceLook>((value) => typeof value === 'object' && value !== null)
@@ -18,7 +25,12 @@ export const profileSchema = z.object({
   model: z.string().trim().max(200).optional(),
 })
 
-const botSchema = z.object({
+/** What a version of a bot holds. Whether the bot is on is not part of it. */
+const versionedSchema = profileSchema.omit({ enabled: true })
+type Versioned = z.infer<typeof versionedSchema>
+
+/** What the team keeps about a bot beside its versions. */
+const rowSchema = z.object({
   handle: z.string(),
   /** New for every bot, so a bot added again does not inherit an old conversation. */
   sessionId: z.string(),
@@ -27,39 +39,82 @@ const botSchema = z.object({
   readAt: z.string(),
   /** On: the bot has a browser of its own. */
   browser: z.boolean().optional(),
-  profile: profileSchema,
+  enabled: z.boolean(),
 })
-export type Bot = z.infer<typeof botSchema>
+type BotOfTeam = z.infer<typeof rowSchema>
+
+/** A bot with the version of its profile that is in use. */
+export interface Bot extends Omit<BotOfTeam, 'enabled'> {
+  version: number
+  profile: BotProfile
+}
 
 const teamSchema = z.object({
-  bots: z.array(botSchema),
+  bots: z.array(rowSchema),
   rules: z.string(),
   /** On: `publish_post` runs without asking. */
   autopilot: z.boolean(),
 })
-export type Team = z.infer<typeof teamSchema>
+export type Team = Omit<z.infer<typeof teamSchema>, 'bots'> & { bots: Bot[] }
 
 export const ORIGINAL_RULES =
   'Say where every number comes from.\nSay so when you do not know something.'
 
-function newBot(handle: string, profile: BotProfile, madeFrom?: string): Bot {
+mkdirSync(DATA_DIR, { recursive: true })
+const storage = createSqliteAgentStorage({ path: join(DATA_DIR, 'agents.db') })
+
+/** Every version of every bot's profile. The one in use is read when a turn starts. */
+export const agents = defineAgentStore({
+  storage,
+  // The model of a bot that names none is the one the owner connected, which `agent.ts` fills in.
+  base: AgentBuilder.create()
+    .model('openrouter/openrouter/free')
+    .system(
+      "You are a bot on a small team that works for one person, the owner. Answer in the owner's language. Never say you did something a tool did not do.",
+    )
+    .build(),
+  models: 'any',
+})
+
+/** A profile as a stored version: the text a turn gets, and the fields the owner edits. */
+function configOf(profile: Versioned): AgentConfig {
+  const { name, role, voice, instructions, model } = profile
+  const sections = [
+    ['Your job', role],
+    ['How you sound', voice],
+    ['Instructions', instructions],
+  ]
+  const text = sections
+    .filter(([, body]) => body?.trim())
+    .map(([title, body]) => `## ${title}\n${body}`)
   return {
-    handle,
-    sessionId: `bot-${crypto.randomUUID()}`,
-    ...(madeFrom === undefined ? {} : { madeFrom }),
-    readAt: new Date().toISOString(),
-    profile,
+    instructions: [`Your name is ${name}.`, ...text].join('\n\n'),
+    details: JSON.parse(JSON.stringify(versionedSchema.parse(profile))),
+    ...(model ? { model } : {}),
   }
 }
 
-const file = jsonFile<Team>('team.json', teamSchema, () => ({
+async function botOf({ enabled, ...row }: BotOfTeam): Promise<Bot> {
+  const active = await storage.getVersion(row.handle, 'active')
+  if (active === undefined) throw new Error(`The bot ${row.handle} has no version in use.`)
+  return {
+    ...row,
+    version: active.version,
+    profile: { ...versionedSchema.parse(active.config.details), enabled },
+  }
+}
+
+const file = jsonFile<z.infer<typeof teamSchema>>('team.json', teamSchema, () => ({
   // The owner chooses the first bot, by its job.
   bots: [],
   rules: ORIGINAL_RULES,
   autopilot: false,
 }))
 
-export const readTeam = file.read
+export async function readTeam(): Promise<Team> {
+  const team = await file.read()
+  return { ...team, bots: await Promise.all(team.bots.map(botOf)) }
+}
 
 export async function findBot(handle: string): Promise<Bot | undefined> {
   return (await readTeam()).bots.find((one) => one.handle === handle)
@@ -87,19 +142,58 @@ export function freeHandle(name: string, taken: readonly string[]): string {
 
 export async function addBot(profile: BotProfile, madeFrom?: string): Promise<string> {
   let handle = ''
-  await file.update((team) => {
-    handle = freeHandle(
-      profile.name,
-      team.bots.map((one) => one.handle),
-    )
-    return { ...team, bots: [...team.bots, newBot(handle, profile, madeFrom)] }
+  await file.update(async (team) => {
+    // A handle an interrupted add left in the store is not free either.
+    const taken = [
+      ...team.bots.map((one) => one.handle),
+      ...(await agents.list()).map(({ id }) => id),
+    ]
+    handle = freeHandle(profile.name, taken)
+    await agents.create({ id: handle, config: configOf(profile) })
+    await agents.activate(handle, 1)
+    const bot = {
+      handle,
+      sessionId: `bot-${crypto.randomUUID()}`,
+      ...(madeFrom === undefined ? {} : { madeFrom }),
+      readAt: new Date().toISOString(),
+      enabled: profile.enabled,
+    }
+    return { ...team, bots: [...team.bots, bot] }
   })
   return handle
 }
 
+/**
+ * Save an edited profile as the version in use. With `basedOn`, the version the owner had on screen, an
+ * edit from an older one is refused instead of undoing the newer.
+ */
+export async function saveProfile(
+  handle: string,
+  profile: BotProfile,
+  basedOn?: number,
+): Promise<void> {
+  const config = configOf(profile)
+  const active = await storage.getVersion(handle, 'active')
+  if (!isDeepStrictEqual(config, active?.config)) {
+    const latest = await storage.getVersion(handle, 'latest')
+    if (basedOn !== undefined && basedOn !== active?.version) {
+      throw new AgentConflictError(
+        `Version ${active?.version} of "${handle}" was saved after version ${basedOn}.`,
+        handle,
+      )
+    }
+    const { version } = await agents.update(handle, {
+      config,
+      ...(latest === undefined ? {} : { basedOn: latest.version }),
+    })
+    await agents.activate(handle, version)
+  }
+  await changeBot(handle, { enabled: profile.enabled })
+}
+
 export async function changeBot(
   handle: string,
-  change: Partial<Pick<Bot, 'profile' | 'readAt' | 'browser'>>,
+  change: Partial<Pick<BotOfTeam, 'readAt' | 'browser' | 'enabled'>>,
 ): Promise<void> {
   await file.update((team) => ({
     ...team,
@@ -112,6 +206,7 @@ export async function removeBot(handle: string): Promise<void> {
     ...team,
     bots: team.bots.filter((one) => one.handle !== handle),
   }))
+  await agents.remove(handle)
 }
 
 export async function changeTeam(change: Partial<Pick<Team, 'rules' | 'autopilot'>>) {

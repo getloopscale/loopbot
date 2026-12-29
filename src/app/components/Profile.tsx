@@ -1,10 +1,11 @@
 import { BotMemoryList, BotProfileForm, DeleteBotButton, FormField, Input } from 'loopzero-ui'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { BotRow, BotView } from '../../shared/bots'
 import { api } from '../lib/api'
 import { shortTime } from '../lib/time'
 import { ScrollRegion } from './ScrollRegion'
+import { Versions } from './Versions'
 
 /** Who the bot is, what it remembers, and the way out. */
 export function Profile({
@@ -22,6 +23,7 @@ export function Profile({
   onDeleted: () => Promise<void>
 }) {
   const [ownModel, setOwnModel] = useState(row.profile.model ?? '')
+  useEffect(() => setOwnModel(row.profile.model ?? ''), [row.version, row.profile.model])
   const path = `/bots/${bot.handle}`
   const call = async (target: string, method: string, body?: unknown) => {
     await api(target, method, body)
@@ -30,8 +32,12 @@ export function Profile({
   return (
     <ScrollRegion label="Profile">
       <BotProfileForm
+        // The fields start over when another version takes its place.
+        key={row.version}
         defaultValue={row.profile}
-        onSave={(profile) => call(path, 'PUT', { ...profile, model: ownModel })}
+        onSave={(profile) =>
+          call(path, 'PUT', { ...profile, model: ownModel, basedOn: row.version })
+        }
       >
         <FormField>
           <FormField.Label>Model</FormField.Label>
@@ -48,6 +54,7 @@ export function Profile({
           <FormField.Hint>Leave it empty to use the model of the app.</FormField.Hint>
         </FormField>
       </BotProfileForm>
+      <Versions row={row} onChange={onChange} />
       <section aria-label="Memory" className="border-border border-t pt-6">
         <h3 className="font-medium">Memory</h3>
         <BotMemoryList

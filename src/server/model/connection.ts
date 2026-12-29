@@ -154,6 +154,20 @@ const REFUSALS = {
   invalid_model: 'Your account does not have this model. Choose another one.',
 }
 
+/** The key `model` runs on, or the word that stands for a sign-in or a model of this machine. */
+function keyFor(model: string): string {
+  const provider = model.slice(0, model.indexOf('/'))
+  const key = isKeyProvider(provider) ? process.env[KEY_VARIABLES[provider]] : undefined
+  return key ?? KEYLESS_MODEL_KEY
+}
+
+/** The model that judges whether a task is done: the one everything else runs on. */
+export async function judgeModel(): Promise<{ judgeModel: string; judgeApiKey: string }> {
+  const model = await appModel()
+  if (model === undefined) throw new Error('No model is connected. Open LoopBot to connect one.')
+  return { judgeModel: model, judgeApiKey: keyFor(model) }
+}
+
 /** Asks the model for one word. Resolves to why it did not answer, or to nothing. */
 async function refusalOf(model: string, key: string): Promise<string | undefined> {
   const registry = createInferRegistry([
@@ -176,9 +190,7 @@ async function refusalOf(model: string, key: string): Promise<string | undefined
 export async function chooseModel(model: string): Promise<string | undefined> {
   readSavedKey()
   if (!canRun(model)) return 'Connect the account this model runs on first.'
-  const provider = model.slice(0, model.indexOf('/'))
-  const key = isKeyProvider(provider) ? process.env[KEY_VARIABLES[provider]] : undefined
-  const refusal = await refusalOf(model, key ?? KEYLESS_MODEL_KEY)
+  const refusal = await refusalOf(model, keyFor(model))
   if (refusal === undefined) await choice.update((now) => ({ ...now, model }))
   return refusal
 }

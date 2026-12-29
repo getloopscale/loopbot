@@ -31,13 +31,46 @@ describe('the team', () => {
 
   it('keeps what was added and changed', async () => {
     const handle = await team.addBot(profile)
-    await team.changeBot(handle, { profile: { ...profile, role: 'Watches the servers' } })
+    await team.saveProfile(handle, { ...profile, role: 'Watches the servers' })
     await team.addBot({ ...profile, name: 'Gauge' })
     await team.removeBot('gauge')
 
     const { bots } = await team.readTeam()
     expect(bots.map((one) => one.handle)).toEqual(['night-owl'])
     expect((await team.findBot('night-owl'))?.profile.role).toBe('Watches the servers')
+  })
+
+  it('saves every edit as a version, and goes back to an earlier one with its face and model', async () => {
+    const handle = await team.addBot(profile)
+    const coral = { ...profile, voice: 'Loud', model: 'openai/other', face: { color: 'coral' } }
+    await team.saveProfile(handle, coral as typeof profile)
+    const edited = await team.findBot(handle)
+    expect(edited).toMatchObject({ version: 2, profile: coral })
+    expect((await team.agents.resolve(handle)).system).toContain('Loud')
+
+    await team.agents.activate(handle, 1)
+
+    expect(await team.findBot(handle)).toMatchObject({ version: 1, profile })
+    expect((await team.agents.resolve(handle)).system).not.toContain('Loud')
+    expect(await team.agents.listVersions(handle)).toHaveLength(2)
+  })
+
+  it('turns a bot off without a version of its own, and saves nothing when nothing changed', async () => {
+    const handle = await team.addBot(profile)
+    await team.saveProfile(handle, { ...profile, enabled: false })
+    await team.saveProfile(handle, { ...profile, enabled: false })
+
+    expect(await team.findBot(handle)).toMatchObject({ version: 1, profile: { enabled: false } })
+    expect(await team.agents.listVersions(handle)).toHaveLength(1)
+  })
+
+  it('refuses an edit that started from a version somebody else replaced', async () => {
+    const handle = await team.addBot(profile)
+    await team.saveProfile(handle, { ...profile, voice: 'Calm' }, 1)
+
+    await expect(team.saveProfile(handle, { ...profile, voice: 'Loud' }, 1)).rejects.toThrow(
+      /was saved after/,
+    )
   })
 
   it('gives a bot added again a conversation of its own', async () => {

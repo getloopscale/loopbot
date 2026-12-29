@@ -16,6 +16,7 @@ import { FirstBot } from './components/FirstBot'
 import { Gallery } from './components/Gallery'
 import { ModelSetup } from './components/ModelSetup'
 import { Room } from './components/Room'
+import { Tasks } from './components/Tasks'
 import { TeamList } from './components/TeamList'
 import { Welcome } from './components/Welcome'
 import { useServer } from './hooks/use-server'
@@ -44,7 +45,7 @@ export default function Page() {
   const { data: team, error, refresh } = useServer<TeamView>('/bots')
   const [handle, setHandle] = useState<string>()
   /** What fills the window when it is not a bot. */
-  const [place, setPlace] = useState<'gallery' | 'room'>()
+  const [place, setPlace] = useState<'gallery' | 'room' | 'tasks'>()
   // Only matters on a phone, where the list and the open bot share the screen.
   const [inside, setInside] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -63,7 +64,7 @@ export default function Page() {
     setInside(true)
   }
 
-  function go(next: 'gallery' | 'room') {
+  function go(next: 'gallery' | 'room' | 'tasks') {
     setPlace(next)
     setInside(true)
   }
@@ -133,6 +134,7 @@ export default function Page() {
           onOpen={show}
           onBrowse={() => go('gallery')}
           onRoom={() => go('room')}
+          onTasks={() => go('tasks')}
           onCreate={() => setCreating(true)}
           onSettings={() => setSettings(true)}
         />
@@ -140,6 +142,8 @@ export default function Page() {
       <main className={`min-w-0 flex-1 flex-col md:flex ${inside ? 'flex' : 'hidden'}`}>
         {place === 'room' ? (
           <Room team={bots} onBack={back} />
+        ) : place === 'tasks' ? (
+          <Tasks team={bots} onBack={back} onOpen={show} />
         ) : place === 'gallery' ? (
           <Gallery
             bots={bots}

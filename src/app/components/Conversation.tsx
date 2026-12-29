@@ -89,6 +89,14 @@ export function Conversation({
     // `onChange` is new on every render; a new unread count is what asks for this.
   }, [handle, onScreen, unread])
 
+  async function answerBrowser(id: string, said: { send: boolean; always?: boolean }) {
+    try {
+      await api(`/bots/${handle}/browser/requests/${id}`, 'POST', said)
+    } finally {
+      await onChange()
+    }
+  }
+
   const ideas = (row.madeFrom === undefined ? undefined : findReadyMade(row.madeFrom))?.ideas ?? []
 
   // A message the server refused is in no conversation, so it goes back to the field.
@@ -159,28 +167,36 @@ export function Conversation({
             />
           ),
         )}
-        {answering
-          ? null
-          : bot.requests.map((request) => (
-              <div key={request.id} className="ml-11 grid gap-3">
-                <article
-                  aria-label={request.subject}
-                  className="rounded-2xl border border-border bg-card p-5"
-                >
-                  <h3 className="mb-2 break-words font-semibold text-xl tracking-tight">
-                    {request.subject}
-                  </h3>
-                  <Markdown source={request.preview} />
-                </article>
-                <ApprovalCard
-                  severity="info"
-                  title={request.question}
-                  request={request.subject}
-                  onApprove={() => answer(request.id, true)}
-                  onDeny={() => answer(request.id, false)}
-                />
-              </div>
-            ))}
+        {bot.requests
+          .filter((request) => request.browser === true || !answering)
+          .map((request) => (
+            <div key={request.id} className="ml-11 grid gap-3">
+              <article
+                aria-label={request.subject}
+                className="rounded-2xl border border-border bg-card p-5"
+              >
+                <h3 className="mb-2 break-words font-semibold text-xl tracking-tight">
+                  {request.subject}
+                </h3>
+                <Markdown source={request.preview} />
+              </article>
+              <ApprovalCard
+                severity="info"
+                title={request.question}
+                request={request.subject}
+                {...(request.browser === true
+                  ? {
+                      onApprove: () => answerBrowser(request.id, { send: true }),
+                      onAlways: () => answerBrowser(request.id, { send: true, always: true }),
+                      onDeny: () => answerBrowser(request.id, { send: false }),
+                    }
+                  : {
+                      onApprove: () => answer(request.id, true),
+                      onDeny: () => answer(request.id, false),
+                    })}
+              />
+            </div>
+          ))}
         {thinking ? (
           <BotStatus
             name={profile.name}

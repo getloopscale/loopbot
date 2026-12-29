@@ -5,9 +5,12 @@ type Part = UIMessage['parts'][number]
 const isTool = ({ type }: Part) => type === 'dynamic-tool' || type.startsWith('tool-')
 const FINISHED = ['output-available', 'output-error', 'output-denied']
 
-/** The reply without its tool calls, whose raw data is for programs. The receipt of them comes after. */
+/** The reply without its tool calls and its reasoning, which the stored conversation leaves out too. */
 export function spokenOf(message: UIMessage): UIMessage {
-  return { ...message, parts: message.parts.filter((part) => !isTool(part)) }
+  return {
+    ...message,
+    parts: message.parts.filter((part) => !isTool(part) && part.type !== 'reasoning'),
+  }
 }
 
 /** What a tool call is, in the owner's words. */
@@ -21,6 +24,9 @@ function wordsFor(part: Part): string {
   if (name === 'remember') return 'Writing it down'
   if (name === 'ask_teammate') {
     return typeof input.name === 'string' ? `Asking ${input.name}` : 'Asking a teammate'
+  }
+  if (name === 'hand_over_task') {
+    return typeof input.name === 'string' ? `Handing it to ${input.name}` : 'Handing it over'
   }
   if (name === 'publish_post') return 'Preparing the post'
   if (name.startsWith('mcp_browser_')) return 'Using the computer'

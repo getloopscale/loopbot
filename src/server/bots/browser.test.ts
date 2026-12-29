@@ -30,7 +30,7 @@ it('holds the browser tools of a bot while the owner has control, and no longer'
 
   const clicked = vi.fn()
   const click = browserIsFree('scout', 'mcp_browser_browser_click').then(clicked)
-  await browserIsFree('scout', 'read_page')
+  await browserIsFree('scout', 'web_fetch')
   await browserIsFree('quill', 'mcp_browser_browser_click')
   expect(clicked).not.toHaveBeenCalled()
 

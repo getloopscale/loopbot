@@ -32,6 +32,8 @@ export function Connections({
         name={row.profile.name}
         on={bot.browser}
         path={`${path}/browser`}
+        rules={bot.browserRules}
+        onRule={(what, allow) => call(`${path}/browser/rules`, 'PUT', { what, allow })}
         onChange={(on) => call(`${path}/browser`, 'PUT', { on })}
       />
       <Telegram bot={bot} path={`${path}/telegram`} call={call} />

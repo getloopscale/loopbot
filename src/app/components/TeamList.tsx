@@ -1,5 +1,5 @@
 import { BotRoster, type BotSummary, Button } from 'loopzero-ui'
-import { LayoutGrid, MessagesSquare, Plus, Settings2 } from 'lucide-react'
+import { LayoutGrid, ListChecks, MessagesSquare, Plus, Settings2 } from 'lucide-react'
 
 import type { BotRow } from '../../shared/bots'
 import { plainText } from '../lib/plain-text'
@@ -31,6 +31,7 @@ export function TeamList({
   onOpen,
   onBrowse,
   onRoom,
+  onTasks,
   onCreate,
   onSettings,
 }: {
@@ -42,6 +43,7 @@ export function TeamList({
   onOpen: (handle: string) => void
   onBrowse: () => void
   onRoom: () => void
+  onTasks: () => void
   onCreate: () => void
   onSettings: () => void
 }) {
@@ -58,6 +60,16 @@ export function TeamList({
           onClick={onRoom}
         >
           <MessagesSquare />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="max-md:size-11!"
+          aria-label="Tasks"
+          title="Tasks"
+          onClick={onTasks}
+        >
+          <ListChecks />
         </Button>
         <Button
           variant="ghost"

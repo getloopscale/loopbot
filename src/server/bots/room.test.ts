@@ -8,6 +8,7 @@ const bots: Bot[] = STARTERS.map(({ id, profile }) => ({
   handle: id,
   sessionId: id,
   readAt: '',
+  version: 1,
   profile: { ...profile, enabled: id !== 'gauge' },
 }))
 const called = (text: string) => calledIn(text, bots).map((one) => one.handle)

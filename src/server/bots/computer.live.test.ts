@@ -24,7 +24,9 @@ it.skipIf(process.env.LOOPBOT_LIVE !== '1')(
   async () => {
     const before = running()
     const computers = await Promise.all(
-      ['scout', 'quill'].map((handle) => launchComputer(join(root, handle))),
+      ['scout', 'quill'].map((handle) =>
+        launchComputer(join(root, handle), { onRequest: (held) => void held.drop() }),
+      ),
     )
     try {
       expect(running().filter((name) => !before.includes(name))).toHaveLength(2)

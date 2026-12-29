@@ -34,13 +34,14 @@ function resultText(output: unknown): string {
     .join('')
 }
 
-type Did = 'read' | 'remembered' | 'asked' | 'published' | 'used'
+type Did = 'read' | 'remembered' | 'asked' | 'handed' | 'published' | 'used'
 
 /** How many of each thing, in the owner's words. */
 const PHRASES: Record<Did, (count: number) => string> = {
   read: (count) => (count === 1 ? 'read a page' : `read ${count} pages`),
   remembered: (count) => (count === 1 ? 'remembered a fact' : `remembered ${count} facts`),
   asked: (count) => (count === 1 ? 'asked a teammate' : `asked teammates ${count} times`),
+  handed: (count) => (count === 1 ? 'handed over a task' : `handed over ${count} tasks`),
   published: (count) => (count === 1 ? 'published a post' : `published ${count} posts`),
   used: (count) => (count === 1 ? 'used an app' : `used apps ${count} times`),
 }
@@ -58,6 +59,8 @@ function workOf(part: Part): { did: Did; item: WorkItem } | undefined {
       return { did: 'remembered', item: { id, label: said('fact') } }
     case 'ask_teammate':
       return { did: 'asked', item: { id, label: said('question'), detail: said('name') } }
+    case 'hand_over_task':
+      return { did: 'handed', item: { id, label: said('title'), detail: said('name') } }
     case 'publish_post': {
       const post = /posts\/([a-z0-9-]+)/.exec(resultText(part.output))?.[1]
       if (post === undefined) return undefined
@@ -83,6 +86,7 @@ function summaryOf(work: readonly { did: Did }[]): string {
 export function toEntries(rows: readonly Row[]): ChatEntry[] {
   const times = timesOf(rows)
   const entries: ChatEntry[] = []
+  const announced = new Set<string>()
   let origin: ReturnType<typeof readOrigin>['origin']
 
   for (const message of threadToUIMessages(rows)) {
@@ -102,6 +106,12 @@ export function toEntries(rows: readonly Row[]): ChatEntry[] {
       else if (origin.kind === 'bot') {
         const { name } = origin
         entries.push({ id: message.id, from: 'teammate', name, text: read.text, ...when })
+      }
+      // Work from the board. A turn that a restart asked again, or that a judge sent back, is still one.
+      else if (origin.about !== undefined && !announced.has(origin.about)) {
+        announced.add(origin.about)
+        const { name, about } = origin
+        entries.push({ id: message.id, from: 'teammate', name, text: about, ...when })
       }
       // The prompt of a routine or of the room is the app talking to the bot; the owner reads the answer.
       continue
@@ -138,6 +148,40 @@ export function readRows(sessionId: string): readonly Row[] {
     throw new Error(`The conversation could not be read: ${history.reason ?? 'unknown reason'}`)
   }
   return history.messages
+}
+
+/** How far the turn named `turn` got, from what the conversation keeps of it. */
+export function turnIn(
+  rows: readonly Row[],
+  turn: string,
+): { state: 'absent' | 'open' } | { state: 'answered'; text: string } {
+  const blocksOf = (row: Row): Row[] => {
+    const content = isRow(row.message) ? row.message.content : undefined
+    if (typeof content === 'string') return [{ type: 'text', text: content }]
+    return Array.isArray(content) ? content.filter(isRow) : []
+  }
+  const textOf = (row: Row) =>
+    blocksOf(row)
+      .flatMap((block) =>
+        block.type === 'text' && typeof block.text === 'string' ? [block.text] : [],
+      )
+      .join('\n\n')
+      .trim()
+  const isPrompt = (row: Row) => row.type === 'user' && textOf(row) !== ''
+
+  const start = rows.findLastIndex(
+    (row) => isPrompt(row) && readOrigin(textOf(row)).origin?.turn === turn,
+  )
+  if (start === -1) return { state: 'absent' }
+  const after = rows.slice(start + 1)
+  const next = after.findIndex(isPrompt)
+  const last = (next === -1 ? after : after.slice(0, next)).findLast(
+    (row) => row.type === 'user' || row.type === 'assistant',
+  )
+  // An answer that calls a tool is not the last word: the result, and what it leads to, come after.
+  const ended =
+    last?.type === 'assistant' && !blocksOf(last).some((block) => block.type === 'tool_use')
+  return last !== undefined && ended ? { state: 'answered', text: textOf(last) } : { state: 'open' }
 }
 
 /** What the tool call `toolUseId` was asked to do. */

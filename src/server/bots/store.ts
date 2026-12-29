@@ -26,9 +26,9 @@ export function jsonFile<T>(name: string, schema: z.ZodType<T>, initial: () => T
   }
 
   /** Save what `change` returns and hand it back. */
-  function update(change: (current: T) => T): Promise<T> {
+  function update(change: (current: T) => T | Promise<T>): Promise<T> {
     return withCwdMutex(path, async () => {
-      const next = change(await read())
+      const next = await change(await read())
       await atomicWriteJson(path, next)
       return next
     })
