@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A link or a block of code in an answer no longer shows its Markdown in Telegram, WhatsApp and Slack.
 - The bot's answers reach the WhatsApp chat you have with yourself, where they were lost.
 - WhatsApp finishes linking after the scan, where the phone could show a connection error. A dropped connection comes back by itself, and one ended on the phone shows as closed.
 - A bot follows a memory you corrected on screen. It used to answer from the older message in the conversation.

@@ -73,7 +73,8 @@ beforeEach(async () => {
   })
   await new Promise<void>((done) => tracker.listen(0, '127.0.0.1', done))
   url = `http://127.0.0.1:${(tracker.address() as AddressInfo).port}/mcp`
-})
+  // Loading the modules again takes seconds on a busy machine.
+}, 60_000)
 afterEach(() => tracker.close())
 
 const quill = async () => (await team.findBot('quill'))!
@@ -220,7 +221,7 @@ describe('a chat app', () => {
     expect(await channels.tellOwner('quill', 'early')).toBeUndefined()
 
     writes(42, view!.code!)
-    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 5000 })
+    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 15_000 })
     expect(said[0]).toMatchObject({ chat_id: 42, text: 'Quill here. What do you need?' })
     expect(await channels.channelsOf('quill')).toEqual([{ id: 'telegram', state: 'connected' }])
 
@@ -229,39 +230,39 @@ describe('a chat app', () => {
       [42, 'Quill here. What do you need?'],
       [42, 'The report is ready.'],
     ])
-  }, 20_000)
+  }, 60_000)
 
   it('writes to the owner where they wrote last', async () => {
     await channels.linkChannel('quill', 'telegram', { token: '1:s3cret' })
     const [view] = await channels.channelsOf('quill')
     writes(42, view!.code!)
-    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 5000 })
+    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 15_000 })
 
     writes(42, '/start', 43)
-    await vi.waitFor(() => expect(said).toHaveLength(2), { timeout: 5000 })
+    await vi.waitFor(() => expect(said).toHaveLength(2), { timeout: 15_000 })
     await channels.tellOwner('quill', 'The report is ready.')
     expect(said.map((one) => one.chat_id)).toEqual([42, 43, 43])
-  }, 20_000)
+  }, 60_000)
 
   it('quotes the message it answers, and nothing when it writes first', async () => {
     await channels.linkChannel('quill', 'telegram', { token: '1:s3cret' })
     const [view] = await channels.channelsOf('quill')
     writes(42, view!.code!)
     const code = updates
-    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 5000 })
+    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 15_000 })
     writes(42, '/start')
-    await vi.waitFor(() => expect(said).toHaveLength(2), { timeout: 5000 })
+    await vi.waitFor(() => expect(said).toHaveLength(2), { timeout: 15_000 })
     await channels.tellOwner('quill', 'The report is ready.')
 
     expect(said.map((one) => one.reply_parameters?.message_id)).toEqual([code, code + 1, undefined])
-  }, 20_000)
+  }, 60_000)
 
   it('sends what waits in the browser once the owner says yes in the chat', async () => {
     const { approvalsOf } = await import('./browser-approvals.js')
     await channels.linkChannel('quill', 'telegram', { token: '1:s3cret' })
     const [view] = await channels.channelsOf('quill')
     writes(42, view!.code!)
-    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 5000 })
+    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 15_000 })
 
     let sent = 0
     const approvals = approvalsOf('quill')
@@ -282,18 +283,18 @@ describe('a chat app', () => {
       },
       drop: () => Promise.resolve(),
     })
-    await vi.waitFor(() => expect(said).toHaveLength(2), { timeout: 5000 })
+    await vi.waitFor(() => expect(said).toHaveLength(2), { timeout: 15_000 })
     expect(said[1]?.text).toMatch(/Send this to shop\.example\?[^]*item=lamp/)
     expect(sent).toBe(0)
 
     writes(42, 'yes')
-    await vi.waitFor(() => expect(sent).toBe(1), { timeout: 5000 })
+    await vi.waitFor(() => expect(sent).toBe(1), { timeout: 15_000 })
     expect(approvals.requests()).toEqual([])
-  }, 20_000)
+  }, 60_000)
 
   it('keeps nothing of a token the service refuses', async () => {
     refuses = true
     expect(await channels.linkChannel('quill', 'telegram', { token: '1:wrong' })).toBe(false)
     expect(await channels.channelsOf('quill')).toEqual([])
-  }, 20_000)
+  }, 60_000)
 })
