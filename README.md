@@ -51,8 +51,8 @@ Each bot has its own, under **Connections**.
 - **LoopClaw**: if you run one, give its address and its `LOOPCLAW_A2A_TOKEN`. The bot then speaks for it in
   the team: it gives it work and brings back the answer.
 
-In all four chat apps, write to your bot next. It answers with a code, which you write on the same screen. From there
-on it answers only you, in direct messages, and sends you what its routines find.
+In all four chat apps, the screen then shows a code. Send it to your bot: whoever does is its owner. It answers only
+you, in direct messages, sends you what its routines find, and stays silent with anyone else.
 
 ## Code
 

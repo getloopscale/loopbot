@@ -1,19 +1,14 @@
+import { randomInt } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { GatewayIntentBits } from 'discord.js'
-import {
-  type BasePlatformAdapter,
-  createFilePairingStore,
-  GatewayRunner,
-  type MessageEvent,
-  type PairingStore,
-} from 'loopzero-gateway'
+import { type BasePlatformAdapter, GatewayRunner, type MessageEvent } from 'loopzero-gateway'
 import { deliverText } from 'loopzero-gateway-agent'
 import { DiscordAdapter } from 'loopzero-gateway-discord'
 import { SlackAdapter } from 'loopzero-gateway-slack'
 import { TelegramAdapter } from 'loopzero-gateway-telegram'
-import { WhatsAppAdapter } from 'loopzero-gateway-whatsapp'
+import { WhatsAppAdapter, WhatsAppBaileysBackend } from 'loopzero-gateway-whatsapp'
 import { toDataURL } from 'qrcode'
 import { z } from 'zod'
 
@@ -45,12 +40,10 @@ const file = jsonFile<Record<string, Links>>(
 interface Line {
   runner: GatewayRunner
   adapter: BasePlatformAdapter
-  pairing: PairingStore
-  /** Where each person who has no code accepted yet wrote from. */
-  seen: Map<string, string>
+  /** On screen while there is no owner: whoever writes it to the bot is the owner. */
+  code: string
   owner: Link['owner']
   state: 'opening' | 'open' | 'closed'
-  qr?: string
 }
 /** The open lines, by bot and channel. On `globalThis` for the reason the scheduler is: see `routines.ts`. */
 const SLOT = Symbol.for('app.bots.channels')
@@ -58,7 +51,7 @@ const shared = globalThis as { [SLOT]?: Map<string, Line> }
 const lines = () => (shared[SLOT] ??= new Map())
 
 const lineKey = (handle: string, id: ChannelId) => `${handle}/${id}`
-/** The accepted code and, for WhatsApp, the session: whoever holds it is that number. */
+/** The session of WhatsApp: whoever holds it is that number. */
 const folderOf = (handle: string, id: ChannelId) => join(DATA_DIR, 'channels', handle, id)
 
 const nameOf = (id: ChannelId) => CHANNELS.find((one) => one.id === id)?.name ?? id
@@ -66,12 +59,15 @@ const nameOf = (id: ChannelId) => CHANNELS.find((one) => one.id === id)?.name ??
 /** Long enough to find the phone and open the menu. WhatsApp gives a new code meanwhile. */
 const SCAN_MS = 5 * 60_000
 
-function adapterFor(
-  id: ChannelId,
-  keys: Keys,
-  folder: string,
-  onQr: (qr: string) => void,
-): BasePlatformAdapter {
+/** Without the letters and digits people mix up. */
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+const newCode = () =>
+  Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)])
+    .join('')
+    .replace(/^.{4}/, '$&-')
+const bare = (code: string) => code.replace(/[^a-z0-9]/gi, '').toUpperCase()
+
+function adapterFor(id: ChannelId, keys: Keys, folder: string): BasePlatformAdapter {
   const key = (name: string) => keys[name] ?? ''
   switch (id) {
     case 'telegram': {
@@ -91,40 +87,55 @@ function adapterFor(
       return WhatsAppAdapter.fromBaileys({
         sessionDir: join(folder, 'session'),
         connectTimeoutMs: SCAN_MS,
-        onQr,
+        // The screen reads the code from `pairing`. Without this it also goes to the log.
+        onQr: () => {},
       })
   }
 }
 
-type Asked = Pick<Line, 'owner' | 'pairing' | 'seen'>
-
-/** What the bot answers to one message, or `undefined` for a message it leaves alone. */
-export async function answerTo(
-  handle: string,
-  id: ChannelId,
-  { owner, pairing, seen }: Asked,
+/**
+ * Whether the bot listens to a message: from its owner, or with the code while it has none. Anyone
+ * else gets nothing at all, since a number or an account can have contacts who write to it.
+ */
+export function listensTo(
+  { owner, code }: Pick<Line, 'owner' | 'code'>,
   event: MessageEvent,
-): Promise<string | undefined> {
+): boolean {
   // In a group, everyone would read what the bot tells its owner.
-  if (event.channel.type !== 'dm') return undefined
-  if (owner === undefined) {
-    seen.set(event.sender.id, event.channel.id)
-    const code = pairing.issue(id, event.sender.id)
-    return `Your code is ${code}. Write it in LoopBot, under Connections, and I will answer you here.`
-  }
-  if (event.sender.id !== owner.senderId) return undefined
+  if (event.channel.type !== 'dm') return false
+  return owner === undefined ? bare(event.text) === bare(code) : event.sender.id === owner.senderId
+}
+
+/** What the bot answers to its owner. */
+export async function answerTo(handle: string, event: MessageEvent): Promise<string | undefined> {
   const bot = await findBot(handle)
   if (bot === undefined) return undefined
   if (event.text.trim() === '') return 'I can only read text here.'
-  if (event.text.trim() === '/start') return `${bot.profile.name} here. What do you need?`
+  if (event.text.trim() === '/start') return await greeting(handle)
 
   return wordsOf(await runBot(bot, undefined, event.text))
 }
 
+const greeting = async (handle: string) =>
+  `${(await findBot(handle))?.profile.name ?? 'Your bot'} here. What do you need?`
+
+/** Whoever wrote the code of the screen is the owner, from now on. */
+async function keepOwner(
+  handle: string,
+  id: ChannelId,
+  line: Line,
+  { sender, channel }: MessageEvent,
+): Promise<void> {
+  const link = (await linksOf(handle))[id]
+  if (link === undefined) return
+  const owner = { senderId: sender.id, channelId: channel.id }
+  line.owner = owner
+  await saveLink(handle, id, { ...link, owner })
+}
+
 /** Open a line. For WhatsApp it goes on after this returns, until the owner scans the code. */
 async function openLine(handle: string, id: ChannelId, { keys, owner }: Link): Promise<boolean> {
-  const folder = folderOf(handle, id)
-  const adapter = adapterFor(id, keys, folder, (qr) => (line.qr = qr))
+  const adapter = adapterFor(id, keys, folderOf(handle, id))
   const runner = new GatewayRunner({
     adapters: [adapter],
     connectFailure: 'isolate',
@@ -132,18 +143,19 @@ async function openLine(handle: string, id: ChannelId, { keys, owner }: Link): P
     secrets: Object.values(keys),
     onAdapterState: (_platform, state) => {
       line.state = state === 'connected' ? 'open' : state === 'retrying' ? 'opening' : 'closed'
-      delete line.qr
     },
+    hooks: [{ name: 'owner', pre_inbound: ({ event }) => ({ block: !listensTo(line, event) }) }],
     handler: async (event) => {
-      const text = await answerTo(handle, id, line, event)
+      const isNew = line.owner === undefined
+      if (isNew) await keepOwner(handle, id, line, event)
+      const text = isNew ? await greeting(handle) : await answerTo(handle, event)
       if (text !== undefined) await deliverText(adapter, event.channel.id, text)
     },
   })
   const line: Line = {
     runner,
     adapter,
-    pairing: createFilePairingStore({ dir: folder }),
-    seen: new Map(),
+    code: newCode(),
     owner,
     state: 'opening',
   }
@@ -185,24 +197,6 @@ export async function linkChannel(handle: string, id: ChannelId, keys: Keys): Pr
   return true
 }
 
-/** The owner brought back the code the bot gave them. `false`: no one is waiting with this code. */
-export async function acceptCode(handle: string, id: ChannelId, code: string): Promise<boolean> {
-  const line = lines().get(lineKey(handle, id))
-  const link = (await linksOf(handle))[id]
-  if (line === undefined || link === undefined) return false
-  const accepted = await line.pairing.approve(code)
-  if (!accepted.ok) return false
-  const channelId = line.seen.get(accepted.senderId)
-  if (channelId === undefined) return false
-  const owner = { senderId: accepted.senderId, channelId }
-  await saveLink(handle, id, { ...link, owner })
-  line.owner = owner
-  line.seen.clear()
-  const name = (await findBot(handle))?.profile.name ?? 'Your bot'
-  await deliverText(line.adapter, channelId, `${name} here. What do you need?`)
-  return true
-}
-
 export async function unlinkChannel(handle: string, id: ChannelId): Promise<void> {
   await closeLine(handle, id)
   await saveLink(handle, id, undefined)
@@ -226,16 +220,23 @@ export async function channelsOf(handle: string): Promise<ChannelView[]> {
   )
 }
 
+/** WhatsApp gives a code to scan, and can drop the line, or lose it for good, after it opened. */
+function pairingOf(line: Line) {
+  if (!(line.adapter instanceof WhatsAppAdapter)) return undefined
+  const backend = line.adapter.getBackend()
+  return backend instanceof WhatsAppBaileysBackend ? backend.pairing : undefined
+}
+
 async function viewOf(id: ChannelId, link: Link, line: Line | undefined): Promise<ChannelView> {
   if (line === undefined || line.state === 'closed') return { id, state: 'closed' }
-  if (line.state === 'opening') {
-    return line.qr === undefined
-      ? { id, state: 'opening' }
-      : { id, state: 'scan', qr: await toDataURL(line.qr) }
-  }
+  const pairing = pairingOf(line)
+  if (pairing?.status === 'closed') return { id, state: 'closed' }
+  if (pairing?.qr !== undefined) return { id, state: 'scan', qr: await toDataURL(pairing.qr) }
+  if (line.state === 'opening' || pairing?.status === 'reconnecting')
+    return { id, state: 'opening' }
   if (link.owner !== undefined) return { id, state: 'connected' }
   const invite = id === 'discord' ? inviteFor(link.keys.token ?? '') : undefined
-  return { id, state: 'code', ...(invite !== undefined && { invite }) }
+  return { id, state: 'code', code: line.code, ...(invite !== undefined && { invite }) }
 }
 
 /** The first part of a Discord token is the id of its bot. */

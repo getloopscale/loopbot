@@ -47,10 +47,11 @@ export type ChannelId = (typeof CHANNELS)[number]['id']
 export interface ChannelView {
   id: ChannelId
   /**
-   * `scan`: the owner points the phone at `qr`. `code`: the owner writes to the bot and brings back
-   * the code it answers with. `closed`: the service refused, or the phone unlinked it.
+   * `scan`: the owner points the phone at `qr`. `code`: the owner writes `code` to the bot, which
+   * then listens to them only. `closed`: the service refused, or the phone unlinked it.
    */
   state: 'opening' | 'scan' | 'code' | 'connected' | 'closed'
+  code?: string
   /** An image, as a `data:` address. */
   qr?: string
   /** Discord lets you write to a bot you share a server with: this adds it to one of yours. */

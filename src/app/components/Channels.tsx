@@ -10,7 +10,7 @@ import { Field, SendForm } from './SendForm'
 type Call = (target: string, method: string, body?: unknown) => Promise<void>
 type Kind = (typeof CHANNELS)[number]
 
-/** How often a line that is opening is looked at. WhatsApp changes its code every 20 seconds. */
+/** How often a line that is not ready is looked at. WhatsApp changes its code every 20 seconds. */
 const LOOK_MS = 2000
 
 /** The chat apps the owner talks to the bot in. */
@@ -25,7 +25,7 @@ export function Channels({
   call: Call
   onChange: () => Promise<void>
 }) {
-  const moving = bot.channels.some((one) => one.state === 'opening' || one.state === 'scan')
+  const moving = bot.channels.some(({ state }) => ['opening', 'scan', 'code'].includes(state))
   useEffect(() => {
     if (!moving) return
     const timer = setInterval(() => void onChange(), LOOK_MS)
@@ -98,11 +98,9 @@ function Channel({
           Add the bot to a server of yours first, so Discord lets you write to it
         </a>
       )}
-      {view.state === 'code' ? (
-        <SendForm action="Save" onSend={(field) => call(path, 'PATCH', { code: field('code') })}>
-          <Field name="code" label="Code" inputMode="numeric" required />
-        </SendForm>
-      ) : null}
+      {view.code === undefined ? null : (
+        <p className="select-all font-mono text-2xl tracking-widest">{view.code}</p>
+      )}
     </li>
   )
 }
@@ -111,7 +109,8 @@ const STATE: Record<ChannelView['state'], (service: string) => string> = {
   opening: (service) => `Opening ${service}…`,
   scan: () =>
     "On the bot's phone, open WhatsApp, then Linked devices, then Link a device, and scan this.",
-  code: (service) => `Write anything to your bot in ${service}. It answers with a code.`,
+  code: (service) =>
+    `In ${service}, send this code to your bot. It answers whoever sends it, and no one else.`,
   connected: () => 'Connected.',
   closed: (service) => `${service} closed the connection. Disconnect and connect again.`,
 }

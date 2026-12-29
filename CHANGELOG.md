@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A task board shows who does what. A bot can hand a task to another, and a task goes on after a restart without repeating what was done.
 - Saving a bot's profile makes a version, and any earlier version can be used again.
 - GitHub, Gmail, Linear, Notion and any other MCP app connect by signing in, without a token to paste.
-- A bot talks to its owner in WhatsApp, Slack and Discord too, next to Telegram. It knows the owner by a code it gives them, which they write on screen.
+- A bot talks to its owner in WhatsApp, Slack and Discord too, next to Telegram. The screen shows a code, and whoever sends it to the bot is its owner. Anyone else gets no answer.
 - A bot with GitHub connected can change a repository: LoopCode does the work in a container with no network but a proxy, and opens a pull request from a branch of its own. It can go on with a pull request it opened. The conversation shows each step and lets you stop it, and work cut by a restart goes on and ends in one pull request.
 - A bot can give work to a LoopClaw you run and bring back its answer.
 - A bot works out sums and comparisons in code, for example over a CSV file on a page, in an engine that reaches public pages and nothing of your machine.
@@ -25,12 +25,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Profiles of bots are kept in `agents.db`. Bots made with 0.1.0 have to be made again.
-- Telegram has to be connected again: the bot now asks for the code instead of your Telegram id.
+- Telegram has to be connected again: you send the bot the code on screen, where you gave your Telegram id.
 - A bot goes on in the browser tab it left, and the image of the browser is downloaded when the app starts.
 
 ### Fixed
 
-- WhatsApp can be linked again: the phone showed a connection error after the scan, because the code did not follow the key WhatsApp now changes during it.
+- WhatsApp finishes linking after the scan, where the phone could show a connection error. A dropped connection comes back by itself, and one ended on the phone shows as closed.
 - A bot follows a memory you corrected on screen. It used to answer from the older message in the conversation.
 - A bot whose saved face can no longer be drawn gets a new one, where it took the whole screen down.
 - The reply no longer shows the model's reasoning while it is written.
