@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- WhatsApp can be linked again: the phone showed a connection error after the scan, because the code did not follow the key WhatsApp now changes during it.
 - A bot follows a memory you corrected on screen. It used to answer from the older message in the conversation.
 - A bot whose saved face can no longer be drawn gets a new one, where it took the whole screen down.
 - The reply no longer shows the model's reasoning while it is written.

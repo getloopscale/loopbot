@@ -21,7 +21,7 @@
     "@mozilla/readability": "^0.6.0",
     "@slack/bolt": "^5.2.1",
     "@slack/web-api": "^8.10.0",
-    "baileys": "7.0.0-rc14",
+    "baileys": "7.3.1",
     "discord.js": "^14.29.0",
     "grammy": "^1.30.0",
     "hast-util-sanitize": "^5.0.0",
