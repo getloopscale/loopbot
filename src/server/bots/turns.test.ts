@@ -9,6 +9,9 @@ import { STARTERS } from '../../shared/ready-made.js'
 const root = mkdtempSync(join(tmpdir(), 'turns-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 vi.stubEnv('BOTS_DATA_DIR', root)
+vi.stubEnv('LOOPZERO_AUTH_HOME', root)
+vi.stubEnv('LLM_MODEL', 'openai/gpt-4o-mini')
+vi.stubEnv('OPENAI_API_KEY', 'not-a-key')
 
 /** The model, held until the test lets each turn end. */
 const started: string[] = []
