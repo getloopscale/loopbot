@@ -12,6 +12,8 @@ afterAll(() => rmSync(root, { recursive: true, force: true }))
 await import('./connection.js')
 
 const GOOD = `sk-or-v1-${'a'.repeat(64)}`
+/** A key that ran out: only the free models answer to it. */
+const SPENT = `sk-or-v1-${'c'.repeat(64)}`
 const WRONG = `sk-or-v1-${'b'.repeat(64)}`
 
 /** OpenRouter as far as one answer goes: it knows one key. */
@@ -30,8 +32,18 @@ async function restart() {
 }
 
 beforeEach(async () => {
-  provider = createServer((request, response) => {
-    if (request.headers.authorization !== `Bearer ${GOOD}`) {
+  provider = createServer(async (request, response) => {
+    let body = ''
+    for await (const part of request) body += String(part)
+    const free = body.includes('"openrouter/free"')
+    if (request.headers.authorization === `Bearer ${SPENT}` && !free) {
+      response.writeHead(403, { 'content-type': 'application/json' })
+      response.end(
+        JSON.stringify({ error: { message: 'Key limit exceeded (monthly limit).', code: 403 } }),
+      )
+      return
+    }
+    if (request.headers.authorization !== `Bearer ${free ? SPENT : GOOD}`) {
       response.writeHead(401, { 'content-type': 'application/json' })
       response.end(JSON.stringify({ error: { message: 'User not found.', code: 401 } }))
       return
@@ -79,6 +91,14 @@ it.each([
   expect(refusal).not.toContain(key)
   await restart()
   expect(await connection.appModel()).toBeUndefined()
+})
+
+it('runs a key with no credit on the free models, and says why a paid one is refused', async () => {
+  expect(await connection.saveKey(SPENT)).toBeUndefined()
+  expect(await connection.appModel()).toBe('openrouter/openrouter/free')
+  const paid = (await connection.modelView()).models.find((one) => !one.id.endsWith('/free'))
+  expect(await connection.chooseModel(paid?.id ?? '')).toMatch(/no credit left/)
+  expect(await connection.appModel()).toBe('openrouter/openrouter/free')
 })
 
 it('runs on the ChatGPT sign-in that is there, and a pasted key does not replace it', async () => {

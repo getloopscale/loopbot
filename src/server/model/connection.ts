@@ -43,6 +43,9 @@ const KEY_STORE: CredentialStoreConfig = { home: DATA_DIR, dirName: 'model', fil
 /** The cheapest model of the plan. The owner picks a stronger one on screen. */
 const CHATGPT_DEFAULT = 'openai-chatgpt/gpt-6-luna'
 
+/** Picks a free model at each request, so it answers to an account that never paid. */
+const OPENROUTER_FREE = 'openrouter/openrouter/free'
+
 const choice = jsonFile<{ model?: string }>(
   'model.json',
   z.object({ model: z.string().optional() }),
@@ -87,11 +90,12 @@ function chatGptModels(): ModelChoice[] {
 
 function modelsOf(provider: KeyProvider): ModelChoice[] {
   if (provider === 'openrouter') {
-    return RECOMMENDED_MODELS.map((one) => ({
+    const recommended = RECOMMENDED_MODELS.map((one) => ({
       id: modelReference(one, 'openrouter'),
       label: one.label,
       from: 'OpenRouter',
     }))
+    return [...recommended, { id: OPENROUTER_FREE, label: 'Free models', from: 'OpenRouter' }]
   }
   return RECOMMENDED_MODELS.filter((one) => one.provider === provider).map((one) => ({
     id: modelReference(one, 'direct'),
@@ -140,9 +144,11 @@ export async function modelView(): Promise<ModelView> {
 const CHECK_MS = 30_000
 
 /** What the owner can do about a refusal, by the code the SDK puts in its message. */
+const NO_CREDIT =
+  'This account has no credit left, or reached its limit. Raise it on the site of the provider.'
 const REFUSALS = {
   auth_failed: 'The provider does not accept this account or key. Check it on their site.',
-  quota_exceeded: 'This account has no credit left. Add credit on the site of the provider.',
+  quota_exceeded: NO_CREDIT,
   rate_limit: 'The provider asks you to slow down. Try again in a moment.',
   model_unavailable: 'Your account does not have this model. Choose another one.',
   invalid_model: 'Your account does not have this model. Choose another one.',
@@ -159,6 +165,8 @@ async function refusalOf(model: string, key: string): Promise<string | undefined
   )
   if (answer.ok) return undefined
   const { message } = answer.error
+  // OpenRouter answers a spent key the way it answers a wrong one, except for these words.
+  if (/limit exceeded|insufficient credits/i.test(message)) return NO_CREDIT
   const known = Object.entries(REFUSALS).find(([code]) => message.includes(`${code} (`))
   // Nobody wrote a sentence for the rest, and the provider's own words help more than none.
   return known?.[1] ?? message
@@ -182,9 +190,13 @@ export async function saveKey(pasted: string): Promise<string | undefined> {
   if (!isKeyProvider(provider)) {
     return 'This does not look like a key from OpenRouter, OpenAI or Anthropic. Copy it again from their site.'
   }
-  const model = modelsOf(provider)[0]?.id
+  let model = modelsOf(provider)[0]?.id
   if (model === undefined) throw new Error(`No model is known for ${provider}.`)
-  const refusal = await refusalOf(model, key)
+  let refusal = await refusalOf(model, key)
+  if (refusal === NO_CREDIT && provider === 'openrouter') {
+    model = OPENROUTER_FREE
+    refusal = await refusalOf(model, key)
+  }
   if (refusal !== undefined) return refusal
   loginWithApiKey(key, KEY_STORE, { provider, overwrite: true })
   process.env[KEY_VARIABLES[provider]] = key

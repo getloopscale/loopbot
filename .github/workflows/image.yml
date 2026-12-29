@@ -1,0 +1,87 @@
+# Publishes ghcr.io/getloopscale/loopbot, which install.sh runs. A push to main publishes `latest` and
+# the version of package.json; a version that exists is left as it is. A dispatch from another branch
+# builds and pushes nothing.
+name: image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/getloopscale/loopbot
+  PUSH: ${{ github.ref == 'refs/heads/main' }}
+
+jobs:
+  build:
+    name: Build for ${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Build
+        env:
+          TAG: ${{ steps.version.outputs.version }}-${{ matrix.arch }}
+        run: docker build --tag "$IMAGE:$TAG" --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" .
+      # The image has to start and answer before anyone can download it.
+      - name: Start it
+        env:
+          TAG: ${{ steps.version.outputs.version }}-${{ matrix.arch }}
+        run: |
+          LOOPBOT_IMAGE="$IMAGE:$TAG" ./install.sh > /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/health
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: env.PUSH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push
+        if: env.PUSH == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.version }}-${{ matrix.arch }}
+        run: docker push "$IMAGE:$TAG"
+
+  publish:
+    name: Join the two into one tag
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish
+        run: |
+          tags=(--tag "$IMAGE:latest")
+          if ! docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then tags+=(--tag "$IMAGE:$VERSION"); fi
+          docker buildx imagetools create "${tags[@]}" "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
