@@ -1,7 +1,8 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
+import { transcriptOf } from 'loopzero-agents/session'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import { STARTERS } from '../../shared/ready-made.js'
@@ -10,6 +11,7 @@ const root = mkdtempSync(join(tmpdir(), 'turns-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 vi.stubEnv('BOTS_DATA_DIR', root)
 vi.stubEnv('LOOPZERO_AUTH_HOME', root)
+vi.stubEnv('LOOPZERO_HOME', root)
 vi.stubEnv('LLM_MODEL', 'openai/gpt-4o-mini')
 vi.stubEnv('OPENAI_API_KEY', 'not-a-key')
 
@@ -24,8 +26,9 @@ vi.mock('loopzero/server/agent', async (original) => ({
       ends.push(() => end({ status: 'done', text: `Re: ${message}` }))
     }),
 }))
-const { botOnScreen, isWorking, runBot, screenTurnEnded } = await import('./agent.js')
+const { askOnce, botOnScreen, isWorking, runBot, screenTurnEnded } = await import('./agent.js')
 const { addBot, findBot } = await import('./team.js')
+const { markOrigin } = await import('./origin.js')
 
 it('answers two messages that arrive together one after the other', async () => {
   const handle = await addBot({ ...STARTERS[0]!.profile, enabled: true })
@@ -53,4 +56,36 @@ it('is at work while the owner waits for an answer on the screen', async () => {
   expect(isWorking(handle)).toBe(true)
   await screenTurnEnded(bot.sessionId)
   expect(isWorking(handle)).toBe(false)
+})
+
+it('leaves a task the owner had approved to the turn that goes on after a restart', async () => {
+  const handle = await addBot({ ...STARTERS[0]!.profile, enabled: true })
+  const bot = (await findBot(handle))!
+  const file = transcriptOf(bot.sessionId, process.cwd())
+  let parentUuid: string | null = null
+  const keep = (row: object) => {
+    const uuid = crypto.randomUUID()
+    const timestamp = new Date().toISOString()
+    appendFileSync(file, `${JSON.stringify({ uuid, parentUuid, timestamp, ...row })}\n`)
+    parentUuid = uuid
+  }
+  const says = (role: string, content: object[]) => ({ type: role, message: { role, content } })
+  const origin = { kind: 'task' as const, name: 'You', turn: 'card-1', about: 'Fix the shop' }
+  mkdirSync(dirname(file), { recursive: true })
+  keep(says('user', [{ type: 'text', text: markOrigin(origin, 'Fix the shop.') }]))
+  keep(says('assistant', [{ type: 'tool_use', id: 'call', name: 'write_code', input: {} }]))
+  const toolDecisions = [{ toolUseId: 'call', behavior: 'allow' }]
+  keep({ type: 'system', subtype: 'tool_decisions', toolDecisions })
+  const before = started.length
+
+  const answer = askOnce(bot, origin, 'Fix the shop.')
+  await new Promise((done) => setTimeout(done, 1500))
+  expect(started.slice(before)).toEqual([])
+
+  await botOnScreen.definitionFor({ sessionId: bot.sessionId })
+  keep(says('user', [{ type: 'tool_result', tool_use_id: 'call', content: 'PR 7' }]))
+  keep(says('assistant', [{ type: 'text', text: 'Opened PR 7.' }]))
+  await screenTurnEnded(bot.sessionId)
+  expect(await answer).toBe('Opened PR 7.')
+  expect(started.slice(before)).toEqual([])
 })

@@ -5,6 +5,7 @@ import { channelsOf } from './channels.js'
 import { appsOf, appToolOf } from './apps.js'
 import { requestsOf } from './approvals.js'
 import { browserRequestsOf, browserRulesOf, isBrowserWaiting } from './browser-approvals.js'
+import { codingOf } from './code.js'
 import { inputOf, readRows, toEntries } from './conversation.js'
 import { loopClawOf } from './loopclaw.js'
 import { memoriesOf } from './memory.js'
@@ -67,6 +68,7 @@ function previewOf(toolName: string, input: Record<string, unknown>) {
 export async function botView(bot: Bot): Promise<BotView> {
   const rows = readRows(bot.sessionId)
   const loopclaw = await loopClawOf(bot.handle)
+  const coding = codingOf(bot.handle)
   const examples = exampleOf(bot)
   const requests: PendingRequest[] = (await requestsOf(bot.sessionId)).map((one) => ({
     id: one.approvalId,
@@ -88,5 +90,6 @@ export async function botView(bot: Bot): Promise<BotView> {
     browserRules: await browserRulesOf(bot.handle),
     channels: await channelsOf(bot.handle),
     ...(loopclaw === undefined ? {} : { loopclaw }),
+    ...(coding === undefined ? {} : { coding }),
   }
 }

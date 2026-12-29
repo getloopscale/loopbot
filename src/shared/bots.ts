@@ -186,6 +186,13 @@ export interface TeamView {
   model?: string
 }
 
+/** What LoopCode does for a bot now. */
+export interface CodingView {
+  repository: string
+  /** In its own words, such as the command it runs. */
+  step: string
+}
+
 /** Everything the open bot shows. */
 export interface BotView {
   handle: string
@@ -200,6 +207,8 @@ export interface BotView {
   apps: AppView[]
   skills: SkillView[]
   usage: UsageView
+  /** Absent: LoopCode is not working for this bot. */
+  coding?: CodingView
   /** On: the bot has a browser of its own. */
   browser: boolean
   browserRules: BrowserRules

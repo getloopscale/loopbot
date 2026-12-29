@@ -29,16 +29,19 @@ it('signs in the first browser that opens a link, and no other', async () => {
   expect(ownerOnly({ subject: null })).toMatchObject({ allowed: false })
 })
 
-it('leaves open only the routes that need no owner', async () => {
-  const root = new URL('../routes/', import.meta.url)
-  const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) =>
-    name.endsWith('.ts'),
-  )
+// Loading every route takes seconds, which no single test should pay for.
+const folder = new URL('../routes/', import.meta.url)
+const routes = new Map<string, Record<string, { policy?: unknown }>>()
+for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
+  if (!file.endsWith('.ts')) continue
+  routes.set(file.replaceAll('\\', '/'), await import(new URL(file, folder).href))
+}
+
+it('leaves open only the routes that need no owner', () => {
   const open: string[] = []
-  for (const file of files) {
-    const module = (await import(new URL(file, root).href)) as Record<string, { policy?: unknown }>
+  for (const [file, module] of routes) {
     for (const [method, route] of Object.entries(module)) {
-      if (route.policy === 'public') open.push(`${method} ${file.replaceAll('\\', '/')}`)
+      if (route.policy === 'public') open.push(`${method} ${file}`)
       else expect(route.policy, `${method} ${file}`).toBe(ownerOnly)
     }
   }

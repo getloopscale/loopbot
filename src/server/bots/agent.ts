@@ -321,14 +321,18 @@ export async function askOnce(
 ): Promise<string> {
   const isWaiting = async () =>
     isBrowserWaiting(bot.handle) || (await requestsOf(bot.sessionId)).length > 0
-  /** When the owner was last seen to have a request. Their answer goes on in a turn of its own. */
+  /**
+   * When the owner was last seen to have a request, or their answer to be at work. It goes on in a
+   * turn of its own, which the server also continues after a restart.
+   */
   let waitedAt = 0
   for (;;) {
     signal?.throwIfAborted()
     const rows = readRows(bot.sessionId)
     const found = turnIn(rows, origin.turn)
     if (found.state === 'answered') return found.text
-    if (await isWaiting()) waitedAt = Date.now()
+    const goesOn = waitedAt === 0 && found.state === 'open' && found.decided
+    if (goesOn || onScreen.has(bot.handle) || (await isWaiting())) waitedAt = Date.now()
     const lastSaid = Date.parse(String(rows.at(-1)?.timestamp)) || 0
     if (waitedAt > 0 && Date.now() - Math.max(waitedAt, lastSaid) < QUIET_MS) {
       await sleep(LOOK_MS, undefined, { signal })

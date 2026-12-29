@@ -92,7 +92,7 @@ To run one bot on another model, write it under **Profile** as `provider/model`,
 | what the browser may send                      | `src/server/bots/browser-approvals.ts`                          |
 | the tasks, the versions                        | `tasks.ts` and `team.ts`, beside it                             |
 | the apps, the browser, the chat apps, the room | `apps.ts`, `browser.ts`, `channels.ts` and `room.ts`, beside it |
-| what a coding job may do and reach             | `src/server/code/`                                              |
+| the model and the image of a coding job        | `src/server/bots/code.ts`                                       |
 | the accounts offered by name                   | `src/shared/ready-accounts.ts`                                  |
 | the screen                                     | `src/app/`                                                      |
 

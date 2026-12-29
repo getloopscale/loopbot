@@ -32,3 +32,4 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - loopzero
   - 'loopzero-*'
+  - lpzcode

@@ -5,6 +5,7 @@ import {
   BotFace,
   BotMessage,
   BotStatus,
+  Button,
   ChatMessage,
   Markdown,
   QuickActionChips,
@@ -47,6 +48,8 @@ export function Conversation({
   )
   const reply = live.at(-1)?.role === 'assistant' ? live.at(-1) : undefined
   const doing = doingIn(reply)
+  const detail =
+    bot.coding === undefined ? doing : `LoopCode in ${bot.coding.repository}: ${bot.coding.step}`
   const spoken = live.map(spokenOf).filter((message) => message.parts.length > 0)
   const writing = doing === undefined && spoken.at(-1)?.role === 'assistant'
   // The server stores a turn while it runs, and `live` already shows it. Until it ends, the
@@ -95,6 +98,15 @@ export function Conversation({
     } finally {
       await onChange()
     }
+  }
+
+  const [stopping, setStopping] = useState(false)
+  async function stopCoding() {
+    setStopping(true)
+    // It can end by itself first, and then there is nothing to stop.
+    await api(`/bots/${handle}/coding`, 'DELETE').catch(() => undefined)
+    await onChange()
+    setStopping(false)
   }
 
   const ideas = (row.madeFrom === undefined ? undefined : findReadyMade(row.madeFrom))?.ideas ?? []
@@ -202,9 +214,20 @@ export function Conversation({
             name={profile.name}
             face={profile.face}
             mood="thinking"
-            {...(doing === undefined ? {} : { detail: doing })}
+            {...(detail === undefined ? {} : { detail })}
           />
         ) : null}
+        {bot.coding === undefined ? null : (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="ml-11 justify-self-start"
+            disabled={stopping}
+            onClick={() => void stopCoding()}
+          >
+            {stopping ? 'Stopping LoopCode' : 'Stop LoopCode'}
+          </Button>
+        )}
         {problem === undefined ? null : (
           <AgentErrorCard kind="network" title="The reply did not finish" detail={problem} />
         )}

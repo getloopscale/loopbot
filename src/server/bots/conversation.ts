@@ -150,11 +150,14 @@ export function readRows(sessionId: string): readonly Row[] {
   return history.messages
 }
 
-/** How far the turn named `turn` got, from what the conversation keeps of it. */
+/**
+ * How far the turn named `turn` got, from what the conversation keeps of it. `decided`: the owner
+ * answered a request in it, so the rest of it is a turn of the screen.
+ */
 export function turnIn(
   rows: readonly Row[],
   turn: string,
-): { state: 'absent' | 'open' } | { state: 'answered'; text: string } {
+): { state: 'absent' } | { state: 'open'; decided: boolean } | { state: 'answered'; text: string } {
   const blocksOf = (row: Row): Row[] => {
     const content = isRow(row.message) ? row.message.content : undefined
     if (typeof content === 'string') return [{ type: 'text', text: content }]
@@ -175,13 +178,13 @@ export function turnIn(
   if (start === -1) return { state: 'absent' }
   const after = rows.slice(start + 1)
   const next = after.findIndex(isPrompt)
-  const last = (next === -1 ? after : after.slice(0, next)).findLast(
-    (row) => row.type === 'user' || row.type === 'assistant',
-  )
+  const own = next === -1 ? after : after.slice(0, next)
+  const last = own.findLast((row) => row.type === 'user' || row.type === 'assistant')
   // An answer that calls a tool is not the last word: the result, and what it leads to, come after.
   const ended =
     last?.type === 'assistant' && !blocksOf(last).some((block) => block.type === 'tool_use')
-  return last !== undefined && ended ? { state: 'answered', text: textOf(last) } : { state: 'open' }
+  if (last !== undefined && ended) return { state: 'answered', text: textOf(last) }
+  return { state: 'open', decided: own.some((row) => row.subtype === 'tool_decisions') }
 }
 
 /** What the tool call `toolUseId` was asked to do. */

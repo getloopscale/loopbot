@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Saving a bot's profile makes a version, and any earlier version can be used again.
 - GitHub, Gmail, Linear, Notion and any other MCP app connect by signing in, without a token to paste.
 - A bot talks to its owner in WhatsApp, Slack and Discord too, next to Telegram. It knows the owner by a code it gives them, which they write on screen.
-- A bot with GitHub connected can change a repository: LoopCode does the work in a container with no network but a proxy, and opens a pull request from a branch of its own. It can go on with a pull request it opened.
+- A bot with GitHub connected can change a repository: LoopCode does the work in a container with no network but a proxy, and opens a pull request from a branch of its own. It can go on with a pull request it opened. The conversation shows each step and lets you stop it, and work cut by a restart goes on and ends in one pull request.
 - A bot can give work to a LoopClaw you run and bring back its answer.
 - Skills say how you want a kind of work done. The whole team shares them, each bot can do without one, and a bot can write one you teach it, after your yes.
 - Profile shows what a bot used in the last 30 days: turns, tokens and, when the model has a price, the cost.
