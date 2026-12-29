@@ -41,17 +41,16 @@ jobs:
       - name: Read the version
         id: version
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      # A name no registry has: install.sh downloads its image first, and with a published name it would
+      # test, and then publish, the one that is already there.
       - name: Build
-        env:
-          TAG: ${{ steps.version.outputs.version }}-${{ matrix.arch }}
-        run: docker build --tag "$IMAGE:$TAG" --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" .
+        run: docker build --tag loopbot:built --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" --label org.opencontainers.image.revision="$GITHUB_SHA" .
       # The image has to start and answer before anyone can download it.
       - name: Start it
-        env:
-          TAG: ${{ steps.version.outputs.version }}-${{ matrix.arch }}
         run: |
-          LOOPBOT_IMAGE="$IMAGE:$TAG" ./install.sh > /dev/null
+          LOOPBOT_IMAGE=loopbot:built ./install.sh > /dev/null
           curl --fail --silent --show-error http://127.0.0.1:3000/api/health
+          test "$(docker inspect loopbot --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: env.PUSH == 'true'
         with:
@@ -61,8 +60,10 @@ jobs:
       - name: Push
         if: env.PUSH == 'true'
         env:
-          TAG: ${{ steps.version.outputs.version }}-${{ matrix.arch }}
-        run: docker push "$IMAGE:$TAG"
+          ARCH: ${{ matrix.arch }}
+        run: |
+          docker tag loopbot:built "$IMAGE:$GITHUB_SHA-$ARCH"
+          docker push "$IMAGE:$GITHUB_SHA-$ARCH"
 
   publish:
     name: Join the two into one tag
@@ -84,4 +85,4 @@ jobs:
         run: |
           tags=(--tag "$IMAGE:latest")
           if ! docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then tags+=(--tag "$IMAGE:$VERSION"); fi
-          docker buildx imagetools create "${tags[@]}" "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+          docker buildx imagetools create "${tags[@]}" "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"
