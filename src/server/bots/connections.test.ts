@@ -163,7 +163,7 @@ describe('a message in a chat app', () => {
 describe('a chat app', () => {
   /** Telegram's Bot API, with one message from the owner waiting. */
   let api: Server
-  let said: { chat_id: number; text: string }[]
+  let said: { chat_id: number; text: string; reply_parameters?: { message_id: number } }[]
   let refuses = false
   let waiting: unknown[]
   let updates = 0
@@ -241,6 +241,19 @@ describe('a chat app', () => {
     await vi.waitFor(() => expect(said).toHaveLength(2), { timeout: 5000 })
     await channels.tellOwner('quill', 'The report is ready.')
     expect(said.map((one) => one.chat_id)).toEqual([42, 43, 43])
+  }, 20_000)
+
+  it('quotes the message it answers, and nothing when it writes first', async () => {
+    await channels.linkChannel('quill', 'telegram', { token: '1:s3cret' })
+    const [view] = await channels.channelsOf('quill')
+    writes(42, view!.code!)
+    const code = updates
+    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 5000 })
+    writes(42, '/start')
+    await vi.waitFor(() => expect(said).toHaveLength(2), { timeout: 5000 })
+    await channels.tellOwner('quill', 'The report is ready.')
+
+    expect(said.map((one) => one.reply_parameters?.message_id)).toEqual([code, code + 1, undefined])
   }, 20_000)
 
   it('keeps nothing of a token the service refuses', async () => {

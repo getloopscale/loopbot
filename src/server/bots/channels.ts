@@ -3,7 +3,12 @@ import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { GatewayIntentBits } from 'discord.js'
-import { type BasePlatformAdapter, GatewayRunner, type MessageEvent } from 'loopzero-gateway'
+import {
+  type BasePlatformAdapter,
+  GatewayRunner,
+  inboundMessageId,
+  type MessageEvent,
+} from 'loopzero-gateway'
 import { deliverText } from 'loopzero-gateway-agent'
 import { DiscordAdapter } from 'loopzero-gateway-discord'
 import { SlackAdapter } from 'loopzero-gateway-slack'
@@ -151,7 +156,9 @@ async function openLine(handle: string, id: ChannelId, { keys, owner }: Link): P
       if (line.owner?.channelId !== event.channel.id) await keepOwner(handle, id, line, event)
       const text = isNew ? await greeting(handle) : await answerTo(handle, event)
       if (text === undefined) return
-      const failure = await deliverText(adapter, event.channel.id, text)
+      const failure = await deliverText(adapter, event.channel.id, text, 'dm', undefined, {
+        replyTo: inboundMessageId(event),
+      })
       if (failure !== undefined) {
         console.error(`${nameOf(id)} did not take the answer of ${handle}: ${failure}`)
       }

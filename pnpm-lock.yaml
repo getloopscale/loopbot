@@ -218,8 +218,8 @@ importers:
         specifier: ^0.7.0
         version: 0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))
       loopzero-gateway-agent:
-        specifier: ^0.6.0
-        version: 0.6.0(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))(loopzero-presenter@0.3.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))(zod@4.6.7))(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))
+        specifier: ^0.7.0
+        version: 0.7.0(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))(loopzero-presenter@0.3.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))(zod@4.6.7))(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))
       loopzero-gateway-discord:
         specifier: ^0.4.0
         version: 0.4.0(discord.js@14.29.0)(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))
@@ -227,11 +227,11 @@ importers:
         specifier: ^0.5.1
         version: 0.5.1(@slack/bolt@5.2.1(@types/express@5.0.6)(supports-color@7.2.0)(undici@7.30.1))(@slack/web-api@8.10.0)(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))
       loopzero-gateway-telegram:
-        specifier: ^0.5.0
-        version: 0.5.1(grammy@1.48.1(supports-color@7.2.0))(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))
+        specifier: ^0.5.3
+        version: 0.5.3(grammy@1.48.1(supports-color@7.2.0))(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))
       loopzero-gateway-whatsapp:
-        specifier: ^0.5.0
-        version: 0.5.0(baileys@7.3.1(sharp@0.35.6(@types/node@22.20.8)))(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))
+        specifier: ^0.6.0
+        version: 0.6.0(baileys@7.3.1(sharp@0.35.6(@types/node@22.20.8)))(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))
       loopzero-host:
         specifier: ^0.10.0
         version: 0.10.0(235699264de3247c620bdac50dbf2199)
@@ -2967,8 +2967,8 @@ packages:
     peerDependencies:
       loopzero: '>=0.9.0 <1.0.0'
 
-  loopzero-gateway-agent@0.6.0:
-    resolution: {integrity: sha512-mrN2IpPHZ5q5CiNyLdChcPMAy6pDQ78yXlkfJS7vIxO9jjynoHHw50gABMGYZS/L9pueEncfi43SuAhcm2HADA==}
+  loopzero-gateway-agent@0.7.0:
+    resolution: {integrity: sha512-+BdWNWVrO74FDURKA7Wbjp4aEcpgG1ypMhlf/wTaVSnqyr7zQn2yM7B62i0Dp3SbpGii1mJxKBM6JOHDPbGcLQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
       loopzero-gateway: '>=0.7.0 <1.0.0'
@@ -2993,15 +2993,15 @@ packages:
       '@slack/web-api':
         optional: true
 
-  loopzero-gateway-telegram@0.5.1:
-    resolution: {integrity: sha512-UkICtBWxds7NkEE5/XN8u4GstmgJfIbtPCJeLH5T04z95Ax4DxkKJKv0cY/LejfH0FSyHUbeGyrJm+ofxzxAgA==}
+  loopzero-gateway-telegram@0.5.3:
+    resolution: {integrity: sha512-7mShkQqHF5tKgYm8zvPQaRF0W4IKfP7lgaPrrf7KYJ49aaIDUywH6MW1vipGo0n96rqWpswfJOL2W3bGotkltA==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
       grammy: ^1.30.0
       loopzero-gateway: '>=0.7.0 <1.0.0'
 
-  loopzero-gateway-whatsapp@0.5.0:
-    resolution: {integrity: sha512-elSHF31MLe94YJLFo6r6S9tsuiN5HhDlDmU1k5wpUhsQ+M5YLkTLBuzVeSkibO682JnbKjCNZ3ydBM46jw7kTw==}
+  loopzero-gateway-whatsapp@0.6.0:
+    resolution: {integrity: sha512-eaot+nU8IkEibLozmfuqxnM1Ne7f4JjgWR9pz/KgOf6aWqTC1sMzIRdOnCQvuRtmlU3dqH325Y3GDhhU8ZGuog==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
       baileys: '>=7.0.0-rc14'
@@ -6918,7 +6918,7 @@ snapshots:
     dependencies:
       loopzero: 0.23.1(7eb887208cac63d27275a557651ad5c6)
 
-  loopzero-gateway-agent@0.6.0(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))(loopzero-presenter@0.3.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))(zod@4.6.7))(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)):
+  loopzero-gateway-agent@0.7.0(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))(loopzero-presenter@0.3.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))(zod@4.6.7))(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)):
     dependencies:
       loopzero-gateway: 0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))
       loopzero-presenter: 0.3.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))(zod@4.6.7)
@@ -6936,13 +6936,13 @@ snapshots:
     optionalDependencies:
       '@slack/web-api': 8.10.0
 
-  loopzero-gateway-telegram@0.5.1(grammy@1.48.1(supports-color@7.2.0))(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))):
+  loopzero-gateway-telegram@0.5.3(grammy@1.48.1(supports-color@7.2.0))(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))):
     dependencies:
       '@types/node-fetch': 2.6.13
       grammy: 1.48.1(supports-color@7.2.0)
       loopzero-gateway: 0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))
 
-  loopzero-gateway-whatsapp@0.5.0(baileys@7.3.1(sharp@0.35.6(@types/node@22.20.8)))(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))):
+  loopzero-gateway-whatsapp@0.6.0(baileys@7.3.1(sharp@0.35.6(@types/node@22.20.8)))(loopzero-gateway@0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))):
     dependencies:
       loopzero-gateway: 0.7.0(loopzero-sdk@0.27.2(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))
     optionalDependencies:
