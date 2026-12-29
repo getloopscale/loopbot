@@ -4,6 +4,8 @@ import { join } from 'node:path'
 
 import { afterAll, expect, it, vi } from 'vitest'
 
+import { STARTERS } from '../../shared/ready-made.js'
+
 const root = mkdtempSync(join(tmpdir(), 'turns-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 vi.stubEnv('BOTS_DATA_DIR', root)
@@ -20,11 +22,11 @@ vi.mock('loopzero/server/agent', async (original) => ({
     }),
 }))
 const { isWorking, runBot } = await import('./agent.js')
-const { readTeam } = await import('./team.js')
+const { addBot, findBot } = await import('./team.js')
 
 it('answers two messages that arrive together one after the other', async () => {
-  const [bot] = (await readTeam()).bots
-  if (bot === undefined) throw new Error('The team starts with no bot.')
+  const handle = await addBot({ ...STARTERS[0]!.profile, enabled: true })
+  const bot = (await findBot(handle))!
   const both = Promise.all([runBot(bot, undefined, 'one'), runBot(bot, undefined, 'two')])
 
   await vi.waitFor(() => expect(started).toEqual(['one']))

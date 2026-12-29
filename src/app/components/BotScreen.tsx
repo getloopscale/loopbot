@@ -21,6 +21,8 @@ export function BotScreen({
   row,
   team,
   model,
+  opening,
+  onOpened,
   onBack,
   onTeamChange,
   onDeleted,
@@ -29,6 +31,9 @@ export function BotScreen({
   team: readonly BotRow[]
   /** The model of a bot that names none. */
   model: string
+  /** What to ask as soon as the conversation is on screen. */
+  opening: string | undefined
+  onOpened: () => void
   onBack: () => void
   onTeamChange: () => Promise<void>
   onDeleted: () => Promise<void>
@@ -73,7 +78,14 @@ export function BotScreen({
         <>
           {/* Kept mounted behind the other tabs, so looking at a routine does not stop a reply. */}
           <div hidden={view !== 'chat'} className="contents [&[hidden]]:hidden">
-            <Conversation row={row} bot={bot} team={team} onChange={changed} />
+            <Conversation
+              row={row}
+              bot={bot}
+              team={team}
+              opening={opening}
+              onOpened={onOpened}
+              onChange={changed}
+            />
           </div>
           {view === 'routines' ? <Routines bot={bot} onChange={changed} /> : null}
           {view === 'connections' ? <Connections row={row} bot={bot} onChange={changed} /> : null}

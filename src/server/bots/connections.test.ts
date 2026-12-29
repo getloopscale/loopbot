@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import type { MessageEvent } from 'loopzero-gateway'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { STARTERS } from '../../shared/ready-made.js'
+
 const root = mkdtempSync(join(tmpdir(), 'connections-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 
@@ -29,6 +31,7 @@ beforeEach(async () => {
   apps = await import('./apps.js')
   team = await import('./team.js')
   telegram = await import('./telegram.js')
+  await team.addBot({ ...STARTERS[0]!.profile, enabled: true })
 
   offered = ['create_issue', 'search']
   tracker = createServer((request, response) => {

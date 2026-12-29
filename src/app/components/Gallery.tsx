@@ -21,7 +21,7 @@ export function Gallery({
       </ScreenHeader>
       <BotGallery
         className="mx-auto w-full max-w-5xl flex-1 content-start overflow-y-auto px-4 py-6 md:px-6"
-        bots={[...GALLERY, ...STARTERS].map(({ id, category, profile }) => ({
+        bots={[...STARTERS, ...GALLERY].map(({ id, category, profile }) => ({
           id,
           category,
           name: profile.name,

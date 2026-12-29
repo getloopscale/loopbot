@@ -1,5 +1,6 @@
 import type { BotRow, BotView, ChatEntry, PendingRequest, TeamView } from '../../shared/bots.js'
-import { appModel, isWorking } from './agent.js'
+import { appModel } from '../model/connection.js'
+import { isWorking } from './agent.js'
 import { appsOf, appToolOf } from './apps.js'
 import { requestsOf } from './approvals.js'
 import { inputOf, readRows, toEntries } from './conversation.js'
@@ -37,12 +38,12 @@ async function rowOf(bot: Bot): Promise<BotRow> {
 }
 
 export async function teamView(): Promise<TeamView> {
-  const team = await readTeam()
+  const [team, model] = await Promise.all([readTeam(), appModel()])
   return {
     bots: await Promise.all(team.bots.map(rowOf)),
     rules: team.rules,
     autopilot: team.autopilot,
-    model: appModel(),
+    ...(model === undefined ? {} : { model }),
   }
 }
 

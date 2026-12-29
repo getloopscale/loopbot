@@ -1,14 +1,23 @@
 'use client'
 
-import { AutopilotSwitch, NewBotDialog, type NewBotRequest, TeamRulesDialog } from 'loopzero-ui'
+import {
+  AutopilotSwitch,
+  Button,
+  NewBotDialog,
+  type NewBotRequest,
+  TeamRulesDialog,
+} from 'loopzero-ui'
 import { Metadata } from 'loopzero/client'
 import { useState } from 'react'
 
 import type { BotProfile, TeamView } from '../shared/bots'
 import { BotScreen } from './components/BotScreen'
+import { FirstBot } from './components/FirstBot'
 import { Gallery } from './components/Gallery'
+import { ModelSetup } from './components/ModelSetup'
 import { Room } from './components/Room'
 import { TeamList } from './components/TeamList'
+import { Welcome } from './components/Welcome'
 import { useServer } from './hooks/use-server'
 import { api } from './lib/api'
 
@@ -40,6 +49,10 @@ export default function Page() {
   const [inside, setInside] = useState(false)
   const [creating, setCreating] = useState(false)
   const [settings, setSettings] = useState(false)
+  /** The owner is on the page that connects a model, which comes first on a new server. */
+  const [modelOpen, setModelOpen] = useState(false)
+  /** What to ask the bot that was just made, once its conversation is on screen. */
+  const [opening, setOpening] = useState<{ handle: string; text: string }>()
 
   const bots = team?.bots ?? []
   const open = bots.find((one) => one.handle === handle) ?? bots[0]
@@ -69,6 +82,39 @@ export default function Page() {
     const added = await api<Added>('/bots', 'POST', { profile: profileOf(request) })
     await refresh()
     show(added.handle)
+  }
+
+  if (team !== undefined && (team.model === undefined || modelOpen)) {
+    return (
+      <Welcome
+        title={team.model === undefined ? 'Connect a model' : 'Model'}
+        text="The model is what your bots think with. It has to answer once before you go on."
+      >
+        <Metadata title="Model" description="The model your bots think with." />
+        <ModelSetup
+          onReady={async () => {
+            await refresh()
+            setModelOpen(false)
+          }}
+        />
+      </Welcome>
+    )
+  }
+
+  if (team !== undefined && bots.length === 0 && place === undefined && !creating) {
+    return (
+      <Welcome title="Choose your first bot" text="Pick a job. You can change everything later.">
+        <Metadata title="First bot" description="Choose the first bot of your team." />
+        <FirstBot
+          onStart={async (id, text) => {
+            const added = await api<Added>('/bots', 'POST', { readyMade: id })
+            setOpening({ handle: added.handle, text })
+            await refresh()
+            show(added.handle)
+          }}
+        />
+      </Welcome>
+    )
   }
 
   return (
@@ -112,7 +158,9 @@ export default function Page() {
             key={open.handle}
             row={open}
             team={bots}
-            model={team.model}
+            model={team.model ?? ''}
+            opening={opening?.handle === open.handle ? opening.text : undefined}
+            onOpened={() => setOpening(undefined)}
             onBack={() => setInside(false)}
             onTeamChange={refresh}
             onDeleted={async () => {
@@ -145,6 +193,15 @@ export default function Page() {
                 : 'Every post waits for your approval.'
             }
           />
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setSettings(false)
+              setModelOpen(true)
+            }}
+          >
+            Change the model
+          </Button>
         </TeamRulesDialog>
       )}
     </div>

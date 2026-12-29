@@ -115,12 +115,31 @@ export interface BotRow {
   unread: number
 }
 
+/** A model the owner can pick, and the account it runs on. */
+export interface ModelChoice {
+  id: string
+  label: string
+  from: string
+}
+
+export interface ModelView {
+  /** The model of a bot that names none. Absent: nothing is connected yet. */
+  model?: string
+  models: ModelChoice[]
+  /** On: signed in to a ChatGPT plan. */
+  chatgpt: boolean
+  /** The code to type on OpenAI's page while a sign-in waits. */
+  signIn?: { url: string; userCode: string }
+  /** Why the last sign-in ended without an account. */
+  problem?: string
+}
+
 export interface TeamView {
   bots: BotRow[]
   rules: string
   autopilot: boolean
-  /** The model of a bot that names none. */
-  model: string
+  /** The model of a bot that names none. Absent: the owner connected none yet. */
+  model?: string
 }
 
 /** Everything the open bot shows. */

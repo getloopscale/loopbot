@@ -5,6 +5,7 @@ import { Provider } from 'loopzero-sdk'
 import { type AgentTurnResult, runAgentTurn } from 'loopzero/server/agent'
 import { z } from 'zod'
 
+import { appModel } from '../model/connection.js'
 import { appAccessOf } from './apps.js'
 import { APPROVAL_WAIT_MS, requestsOf } from './approvals.js'
 import { browserAccessOf, browserIsFree } from './browser.js'
@@ -15,9 +16,6 @@ import { askTeammateTool, publishPostTool, rememberTool } from './tools.js'
 
 /** The name the agent is served under: `server/agents/bot.ts` is `/api/agents/bot`. */
 const AGENT = 'bot'
-
-/** The model of a bot that names none in its profile. */
-export const appModel = () => process.env.LLM_MODEL ?? 'openrouter/openai/gpt-4o-mini'
 
 /** Reads a page as Markdown. An address on your own network is refused. */
 const readPageTool = createWebFetchTool({
@@ -70,6 +68,8 @@ export function instructionsFor(bot: Bot, team: Team, memories: readonly string[
 }
 
 async function definitionFor(bot: Bot) {
+  const model = (await appModel()) ?? ''
+  if (model === '') throw new Error('No model is connected. Open LoopBot to connect one.')
   const team = await readTeam()
   const memories = (await memoriesOf(bot.handle)).map((one) => one.text)
   const others = team.bots.filter((one) => one.handle !== bot.handle && one.profile.enabled)
@@ -77,7 +77,7 @@ async function definitionFor(bot: Bot) {
 
   let agent = AgentBuilder.create()
     .input(z.object({ message: z.string() }))
-    .model(bot.profile.model || appModel())
+    .model(bot.profile.model || model)
     // Every provider the SDK knows, such as a ChatGPT plan you signed in to.
     .plugins(Provider.builtins())
     .system(instructionsFor(bot, team, memories))

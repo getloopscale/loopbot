@@ -2,7 +2,7 @@ import type { BotFaceLook } from 'loopzero-ui/bot-face'
 import { z } from 'zod'
 
 import type { BotProfile } from '../../shared/bots.js'
-import { findReadyMade, STARTERS, type ReadyMadeBot } from '../../shared/ready-made.js'
+import { findReadyMade, type ReadyMadeBot } from '../../shared/ready-made.js'
 import { jsonFile } from './store.js'
 
 /** The look is drawn by the component library, which ignores a value it does not know. */
@@ -53,14 +53,8 @@ function newBot(handle: string, profile: BotProfile, madeFrom?: string): Bot {
 }
 
 const file = jsonFile<Team>('team.json', teamSchema, () => ({
-  // Fixed ids and no reading time: until the first change is saved, every read builds this again.
-  bots: STARTERS.map((one) => ({
-    handle: one.id,
-    sessionId: `bot-${one.id}`,
-    madeFrom: one.id,
-    readAt: '',
-    profile: { ...one.profile, enabled: true },
-  })),
+  // The owner chooses the first bot, by its job.
+  bots: [],
   rules: ORIGINAL_RULES,
   autopilot: false,
 }))

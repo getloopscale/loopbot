@@ -8,7 +8,8 @@ const NO_MODEL = 'Your provider does not offer this model. Choose another one in
 const FIXES: Partial<Record<string, string>> = {
   model_unavailable: NO_MODEL,
   invalid_model: NO_MODEL,
-  auth_failed: 'The provider refused the key. Check it in .env and start the app again.',
+  auth_failed:
+    'The provider refused the account. Connect it again under Team rules, Change the model.',
   quota_exceeded: 'Your account with the provider has no credit left.',
   rate_limit: 'The provider asks you to slow down. Wait a moment and try again.',
 }

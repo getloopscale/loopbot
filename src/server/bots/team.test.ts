@@ -23,19 +23,20 @@ beforeEach(async () => {
 const profile = { ...STARTERS[0]!.profile, enabled: true, name: 'Night Owl' }
 
 describe('the team', () => {
-  it('starts with the ready bots, and publishing waits for the owner', async () => {
+  it('starts empty, and publishing waits for the owner', async () => {
     const { bots, autopilot } = await team.readTeam()
-    expect(bots.map((one) => one.handle)).toEqual(['quill', 'scout', 'gauge'])
+    expect(bots).toEqual([])
     expect(autopilot).toBe(false)
   })
 
   it('keeps what was added and changed', async () => {
     const handle = await team.addBot(profile)
     await team.changeBot(handle, { profile: { ...profile, role: 'Watches the servers' } })
+    await team.addBot({ ...profile, name: 'Gauge' })
     await team.removeBot('gauge')
 
     const { bots } = await team.readTeam()
-    expect(bots.map((one) => one.handle)).toEqual(['quill', 'scout', 'night-owl'])
+    expect(bots.map((one) => one.handle)).toEqual(['night-owl'])
     expect((await team.findBot('night-owl'))?.profile.role).toBe('Watches the servers')
   })
 
@@ -49,7 +50,7 @@ describe('the team', () => {
   it('loses no bot when several are added at once', async () => {
     await Promise.all([1, 2, 3].map(() => team.addBot(profile)))
     const handles = (await team.readTeam()).bots.map((one) => one.handle)
-    expect(handles.slice(3)).toEqual(['night-owl', 'night-owl-2', 'night-owl-3'])
+    expect(handles).toEqual(['night-owl', 'night-owl-2', 'night-owl-3'])
   })
 
   it.each([
