@@ -167,10 +167,10 @@ describe('a chat app', () => {
   let refuses = false
   let waiting: unknown[]
   let updates = 0
-  const writes = (id: number, text: string) => {
+  const writes = (id: number, text: string, chatId = id) => {
     updates += 1
     const from = { id, is_bot: false, first_name: 'Ana' }
-    const chat = { id, type: 'private', first_name: 'Ana' }
+    const chat = { id: chatId, type: 'private', first_name: 'Ana' }
     waiting.push({
       update_id: updates,
       message: { message_id: updates, date: 1, text, from, chat },
@@ -229,6 +229,18 @@ describe('a chat app', () => {
       [42, 'Quill here. What do you need?'],
       [42, 'The report is ready.'],
     ])
+  }, 20_000)
+
+  it('writes to the owner where they wrote last', async () => {
+    await channels.linkChannel('quill', 'telegram', { token: '1:s3cret' })
+    const [view] = await channels.channelsOf('quill')
+    writes(42, view!.code!)
+    await vi.waitFor(() => expect(said).toHaveLength(1), { timeout: 5000 })
+
+    writes(42, '/start', 43)
+    await vi.waitFor(() => expect(said).toHaveLength(2), { timeout: 5000 })
+    await channels.tellOwner('quill', 'The report is ready.')
+    expect(said.map((one) => one.chat_id)).toEqual([42, 43, 43])
   }, 20_000)
 
   it('keeps nothing of a token the service refuses', async () => {

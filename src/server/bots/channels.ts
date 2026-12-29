@@ -119,7 +119,7 @@ export async function answerTo(handle: string, event: MessageEvent): Promise<str
 const greeting = async (handle: string) =>
   `${(await findBot(handle))?.profile.name ?? 'Your bot'} here. What do you need?`
 
-/** Whoever wrote the code of the screen is the owner, from now on. */
+/** Whoever wrote the code of the screen is the owner, and this is where to write to them. */
 async function keepOwner(
   handle: string,
   id: ChannelId,
@@ -147,9 +147,14 @@ async function openLine(handle: string, id: ChannelId, { keys, owner }: Link): P
     hooks: [{ name: 'owner', pre_inbound: ({ event }) => ({ block: !listensTo(line, event) }) }],
     handler: async (event) => {
       const isNew = line.owner === undefined
-      if (isNew) await keepOwner(handle, id, line, event)
+      // The address of a chat can change, and what a routine finds goes to the last one.
+      if (line.owner?.channelId !== event.channel.id) await keepOwner(handle, id, line, event)
       const text = isNew ? await greeting(handle) : await answerTo(handle, event)
-      if (text !== undefined) await deliverText(adapter, event.channel.id, text)
+      if (text === undefined) return
+      const failure = await deliverText(adapter, event.channel.id, text)
+      if (failure !== undefined) {
+        console.error(`${nameOf(id)} did not take the answer of ${handle}: ${failure}`)
+      }
     },
   })
   const line: Line = {

@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The bot's answers reach the WhatsApp chat you have with yourself, where they were lost.
 - WhatsApp finishes linking after the scan, where the phone could show a connection error. A dropped connection comes back by itself, and one ended on the phone shows as closed.
 - A bot follows a memory you corrected on screen. It used to answer from the older message in the conversation.
 - A bot whose saved face can no longer be drawn gets a new one, where it took the whole screen down.
