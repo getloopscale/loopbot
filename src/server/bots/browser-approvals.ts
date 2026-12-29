@@ -127,6 +127,12 @@ function noteStopped(desk: Desk, what: string): void {
 
 function ask(handle: string, desk: Desk, request: HeldBrowserRequest): void {
   const what = whatOf(request)
+  // What `navigator.sendBeacon` sends: a page measures itself with it and cannot read an answer.
+  if (request.resourceType === 'Ping') {
+    noteStopped(desk, what)
+    void request.drop()
+    return
+  }
   const key = `${request.method} ${request.url} ${request.body ?? ''}`
   const twin = [...desk.waiting.values()].some((one) => one.key === key)
   const acting = Date.now() < desk.actingUntil

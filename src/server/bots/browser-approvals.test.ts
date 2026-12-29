@@ -19,7 +19,12 @@ let sent: string[]
 let dropped: string[]
 
 /** What the gate below the page does with a request: it holds it, or it goes. */
-function page(method: string, path: string, body?: string): 'held' | 'went' {
+function page(
+  method: string,
+  path: string,
+  body?: string,
+  resourceType = 'Document',
+): 'held' | 'went' {
   const url = `https://shop.example${path}`
   const asked: BrowserRequest = {
     url,
@@ -27,7 +32,7 @@ function page(method: string, path: string, body?: string): 'held' | 'went' {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     ...(body === undefined ? {} : { body }),
     hasBody: body !== undefined,
-    resourceType: 'Document',
+    resourceType,
     targetId: 'tab',
     pageUrl: 'https://shop.example/',
   }
@@ -158,4 +163,12 @@ it('refuses an address that is not of the web', () => {
   expect(problem('javascript:fetch("/orders",{method:"POST"})')).toBeDefined()
   expect(problem('chrome://settings')).toBeDefined()
   expect(problem('https://shop.example')).toBeUndefined()
+})
+
+it('drops the measurements a page sends about itself, without asking the owner', () => {
+  approvals.beforeBrowserTool(handle, {})
+  expect(page('POST', '/stats', '{"heap":0.3}', 'Ping')).toBe('held')
+  expect(waiting()).toEqual([])
+  expect(sent).toEqual([])
+  expect(dropped).toEqual(['POST /stats'])
 })

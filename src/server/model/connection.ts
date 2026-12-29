@@ -14,6 +14,8 @@ import {
 import { createInferRegistry, modelRunCapability } from 'loopzero-host/infer'
 import { modelReference, RECOMMENDED_MODELS } from 'loopzero-host/models'
 import { Provider } from 'loopzero-sdk'
+import { CHATGPT_CODEX_BASE_URL, resolveCredential } from 'loopzero-sdk/auth'
+import type { CredentialRequest, CredentialRule } from 'loopzero-sdk/sandbox'
 import { z } from 'zod'
 
 import type { ModelChoice, ModelView } from '../../shared/bots.js'
@@ -159,6 +161,87 @@ function keyFor(model: string): string {
   const provider = model.slice(0, model.indexOf('/'))
   const key = isKeyProvider(provider) ? process.env[KEY_VARIABLES[provider]] : undefined
   return key ?? KEYLESS_MODEL_KEY
+}
+
+/** How a program in a container reaches `model` through the egress proxy, without the key itself. */
+export interface ModelAccess {
+  /** What the program is told its key is. */
+  readonly key: string
+  readonly provider: string
+  readonly rules: CredentialRule[]
+}
+
+const ONLY_ANSWERS = {
+  openrouter: {
+    host: 'openrouter.ai',
+    header: 'authorization',
+    prefix: 'sk-or-',
+    paths: ['/api/v1/chat/completions'],
+  },
+  openai: {
+    host: 'api.openai.com',
+    header: 'authorization',
+    prefix: 'sk-',
+    paths: ['/v1/chat/completions', '/v1/responses'],
+  },
+  anthropic: {
+    host: 'api.anthropic.com',
+    header: 'x-api-key',
+    prefix: 'sk-ant-',
+    paths: ['/v1/messages'],
+  },
+} as const satisfies Record<KeyProvider, object>
+
+export function modelAccessOf(model: string): ModelAccess {
+  const provider = model.slice(0, Math.max(0, model.indexOf('/')))
+  const askingAt =
+    (paths: readonly string[]) =>
+    ({ method, path }: CredentialRequest) =>
+      method === 'POST' && paths.includes(path)
+  if (isSubscriptionRoute(model)) {
+    const { host, pathname } = new URL(CHATGPT_CODEX_BASE_URL)
+    const key = 'sk-loopbot-chatgpt'
+    return {
+      key,
+      provider: CODEX_PROVIDER.name,
+      rules: [
+        {
+          host,
+          header: 'authorization',
+          placeholder: key,
+          permit: askingAt([`${pathname}/responses`]),
+          value: chatGptToken,
+        },
+        {
+          host,
+          header: 'chatgpt-account-id',
+          placeholder: 'loopbot-account',
+          value: () => readStoredOAuth(CHATGPT_STORE, process.env)?.account_id ?? '',
+        },
+      ],
+    }
+  }
+  if (!isKeyProvider(provider)) throw new Error(`LoopCode cannot use ${model}.`)
+  const { host, header, prefix, paths } = ONLY_ANSWERS[provider]
+  const key = `${prefix}loopbot-${provider}`
+  return {
+    key,
+    provider,
+    rules: [
+      { host, header, placeholder: key, permit: askingAt(paths), value: () => keyFor(model) },
+    ],
+  }
+}
+
+async function chatGptToken(): Promise<string> {
+  const credential = await resolveCredential({
+    provider: CODEX_PROVIDER.name,
+    store: CHATGPT_STORE,
+    oauth: CODEX_PROVIDER.oauth,
+    env: process.env,
+  })
+  if (credential === undefined) throw new Error('Nobody is signed in to ChatGPT.')
+  return credential.apiKey
 }
 
 /** The model that judges whether a task is done: the one everything else runs on. */

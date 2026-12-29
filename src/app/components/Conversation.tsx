@@ -170,7 +170,7 @@ export function Conversation({
         {bot.requests
           .filter((request) => request.browser === true || !answering)
           .map((request) => (
-            <div key={request.id} className="ml-11 grid gap-3">
+            <div key={request.id} className="ml-11 grid grid-cols-1 gap-3">
               <article
                 aria-label={request.subject}
                 className="rounded-2xl border border-border bg-card p-5"

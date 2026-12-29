@@ -40,7 +40,7 @@ docker rm loopbot >/dev/null 2>&1 || true
 docker run --detach --name loopbot --restart unless-stopped --stop-timeout 30 --network host \
   --user "$(id -u):$(id -g)" --group-add "$(stat -c %g "$socket")" \
   --volume "$socket:$socket" --volume "$data:$data" \
-  --env HOME="$data" --env PORT="$port" ${LOOPBOT_URL:+--env LOOPBOT_URL="$LOOPBOT_URL"} \
+  --env HOME="$data" --env PORT="$port" --env LOOPBOT_IMAGE="$image" ${LOOPBOT_URL:+--env LOOPBOT_URL="$LOOPBOT_URL"} \
   "$image" >/dev/null
 
 tries=0

@@ -12,7 +12,7 @@ import type { BotProfile } from '../../shared/bots.js'
 import { findReadyMade, type ReadyMadeBot } from '../../shared/ready-made.js'
 import { DATA_DIR, jsonFile } from './store.js'
 
-/** The look is drawn by the component library, which ignores a value it does not know. */
+/** The look is drawn by the component library, which draws its default for a value it does not know. */
 const faceSchema = z.custom<BotFaceLook>((value) => typeof value === 'object' && value !== null)
 
 export const profileSchema = z.object({

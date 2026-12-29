@@ -203,6 +203,8 @@ export interface BotView {
   /** On: the bot has a browser of its own. */
   browser: boolean
   browserRules: BrowserRules
+  /** The address of the LoopClaw it gives work to. */
+  loopclaw?: string
   /** The chat apps the owner put the bot in. */
   channels: ChannelView[]
 }

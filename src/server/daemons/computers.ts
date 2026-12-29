@@ -3,6 +3,7 @@ import { defineDaemon } from 'loopzero/server/daemon'
 import { prepareSandboxBrowserImage } from 'loopzero-agents/sandbox-backends'
 
 import { closeEveryBrowser } from '../bots/browser.js'
+import { clearCodeJobs } from '../code/job.js'
 
 /**
  * Turns the computers off with the app. They start again when a bot, or the owner, needs them. Their
@@ -14,6 +15,7 @@ export default defineDaemon('computers', {
       // The first start tries again, and tells the owner.
       console.error(error)
     })
+    clearCodeJobs().catch((error: unknown) => console.error(error))
     return closeEveryBrowser
   },
 })

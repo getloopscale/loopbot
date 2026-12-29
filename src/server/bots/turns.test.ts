@@ -21,7 +21,7 @@ vi.mock('loopzero/server/agent', async (original) => ({
       ends.push(() => end({ status: 'done', text: `Re: ${message}` }))
     }),
 }))
-const { isWorking, runBot } = await import('./agent.js')
+const { botOnScreen, isWorking, runBot, screenTurnEnded } = await import('./agent.js')
 const { addBot, findBot } = await import('./team.js')
 
 it('answers two messages that arrive together one after the other', async () => {
@@ -40,4 +40,14 @@ it('answers two messages that arrive together one after the other', async () => 
     { status: 'done', text: 'Re: two' },
   ])
   expect(isWorking(bot.handle)).toBe(false)
+})
+
+it('is at work while the owner waits for an answer on the screen', async () => {
+  const handle = await addBot({ ...STARTERS[0]!.profile, enabled: true })
+  const bot = (await findBot(handle))!
+
+  await botOnScreen.definitionFor({ sessionId: bot.sessionId })
+  expect(isWorking(handle)).toBe(true)
+  await screenTurnEnded(bot.sessionId)
+  expect(isWorking(handle)).toBe(false)
 })

@@ -48,9 +48,23 @@ Each bot has its own, under **Connections**.
   to the right page, and Slack's opens with the app filled in.
 - **WhatsApp**: scan a code with the phone, as you do for WhatsApp Web. Use a number that is only for the
   bot: this way in is not official, and WhatsApp can block the number.
+- **LoopClaw**: if you run one, give its address and its `LOOPCLAW_A2A_TOKEN`. The bot then speaks for it in
+  the team: it gives it work and brings back the answer.
 
-In all four, write to your bot next. It answers with a code, which you write on the same screen. From there
+In all four chat apps, write to your bot next. It answers with a code, which you write on the same screen. From there
 on it answers only you, in direct messages, and sends you what its routines find.
+
+## Code
+
+A bot with GitHub connected can change a repository. Ask it on screen or in a chat app, and say yes to the
+request, which shows the repository and the whole task. [LoopCode](https://www.npmjs.com/package/lpzcode) then works
+in a Docker container of its own and opens a pull request. You merge it. To change that pull request, ask for it
+while it is open: the bot adds commits to the same one. It refuses a pull request it did not open.
+
+That container has no network. What leaves it goes through a proxy that knows the job: GitHub takes reads of
+that one repository, a push to the branch of the job and a pull request from it, and nothing else. It can also
+reach the model, npm and PyPI. Your GitHub access and your model key stay outside, and the proxy adds them
+to the requests it lets through.
 
 ## Skills
 
@@ -78,6 +92,7 @@ To run one bot on another model, write it under **Profile** as `provider/model`,
 | what the browser may send                      | `src/server/bots/browser-approvals.ts`                          |
 | the tasks, the versions                        | `tasks.ts` and `team.ts`, beside it                             |
 | the apps, the browser, the chat apps, the room | `apps.ts`, `browser.ts`, `channels.ts` and `room.ts`, beside it |
+| what a coding job may do and reach             | `src/server/code/`                                              |
 | the accounts offered by name                   | `src/shared/ready-accounts.ts`                                  |
 | the screen                                     | `src/app/`                                                      |
 

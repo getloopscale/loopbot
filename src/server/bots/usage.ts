@@ -11,14 +11,25 @@ const DAYS = 30
 /** More turns than a team takes in a month. */
 const MOST_TURNS = 10_000
 
-/** Keep how long each turn took and what it used. The words stay in the conversation only. */
-export function keepUsage(): void {
+/**
+ * Keep how long each turn took and what it used, and tell `onEnd` whose turn it was. The words stay
+ * in the conversation only.
+ */
+export function keepUsage(onEnd: (sessionId: string) => Promise<void>): void {
   mkdirSync(DATA_DIR, { recursive: true })
   const store = createSqliteTraceStore({
     path: join(DATA_DIR, 'usage.db'),
     retention: { maxAgeMs: DAYS * DAY_MS },
   })
-  setTraceStore({ ...store, recordRun: () => Promise.resolve() })
+  setTraceStore({
+    ...store,
+    recordRun: () => Promise.resolve(),
+    recordSpan: async (span) => {
+      const { sessionId } = span.attributes
+      if (span.name === 'agent.run' && typeof sessionId === 'string') await onEnd(sessionId)
+      await store.recordSpan(span)
+    },
+  })
 }
 
 /** What a bot used in the last days, whoever started its turns. */

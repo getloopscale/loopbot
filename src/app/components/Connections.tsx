@@ -8,6 +8,7 @@ import { GOOGLE_CLIENT_PAGE, READY_ACCOUNTS, type ReadyAccount } from '../../sha
 import { follow, type SignInStep } from '../lib/sign-in'
 import { Channels } from './Channels'
 import { Computer } from './Computer'
+import { LoopClaw } from './LoopClaw'
 import { Problem } from './Problem'
 import { ScrollRegion } from './ScrollRegion'
 import { Field, SendForm } from './SendForm'
@@ -44,6 +45,12 @@ export function Connections({
         onChange={(on) => call(`${path}/browser`, 'PUT', { on })}
       />
       <Channels bot={bot} name={row.profile.name} call={call} onChange={onChange} />
+      <LoopClaw
+        name={row.profile.name}
+        address={bot.loopclaw}
+        onConnect={(loopclaw) => call(`${path}/loopclaw`, 'PUT', loopclaw)}
+        onDisconnect={() => call(`${path}/loopclaw`, 'DELETE')}
+      />
     </ScrollRegion>
   )
 }

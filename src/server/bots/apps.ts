@@ -51,6 +51,20 @@ async function configOf({ url, token, account }: Address): Promise<McpHttpServer
   return { url, ...(token === '' ? {} : { headers: { Authorization: `Bearer ${token}` } }) }
 }
 
+const GITHUB_HOST = 'api.githubcopilot.com'
+
+/** Reads the GitHub access of a bot, fresh each time. `undefined` when it has no GitHub. */
+export async function gitHubAccessOf(handle: string): Promise<(() => Promise<string>) | undefined> {
+  const app = (await readApps(handle)).find((one) => new URL(one.url).host === GITHUB_HOST)
+  if (app === undefined) return undefined
+  return async () => {
+    const { headers } = await configOf(app)
+    const token = new Headers(headers).get('authorization')?.replace(/^bearer /i, '')
+    if (token === undefined) throw new Error(signInAgain(app.name))
+    return token
+  }
+}
+
 /** The name the model calls a tool by, or `undefined` for a name that cannot be written that way. */
 function callName(id: string, tool: string): string | undefined {
   const name = `mcp_${id}_${tool}`
