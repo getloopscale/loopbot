@@ -12,7 +12,7 @@ import { forgetEverything } from '../../../bots/memory.js'
 import { removeRoutinesOf } from '../../../bots/routines.js'
 import { profileSchema, removeBot, saveProfile } from '../../../bots/team.js'
 import { dropChannels } from '../../../bots/channels.js'
-import { disconnectLoopClaw } from '../../../bots/loopclaw.js'
+import { disconnectAssistantsOf } from '../../../bots/assistants.js'
 import { botView } from '../../../bots/views.js'
 import { ownerOnly } from '../../../owner/access.js'
 
@@ -53,7 +53,7 @@ export const DELETE = route()
       await dropChannels(bot.handle)
       await removeRoutinesOf(bot.handle)
       await disconnectAppsOf(bot.handle)
-      await disconnectLoopClaw(bot.handle)
+      await disconnectAssistantsOf(bot.handle)
       await closeBrowser(bot.handle)
       await forgetBrowserRules(bot.handle)
       await dropRequests(bot.sessionId)

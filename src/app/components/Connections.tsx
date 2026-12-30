@@ -1,14 +1,15 @@
-import { Button, MCPServerCard, Switch } from 'loopzero-ui'
-import { useId, useState } from 'react'
+import { Button, MCPServerCard } from 'loopzero-ui'
+import { useState } from 'react'
 
 import type { BotRow, BotView } from '../../shared/bots'
 import { useSend } from '../hooks/use-send'
 import { api } from '../lib/api'
 import { GOOGLE_CLIENT_PAGE, READY_ACCOUNTS, type ReadyAccount } from '../../shared/ready-accounts'
 import { follow, type SignInStep } from '../lib/sign-in'
+import { AskSwitch } from './AskSwitch'
+import { Assistants } from './Assistants'
 import { Channels } from './Channels'
 import { Computer } from './Computer'
-import { LoopClaw } from './LoopClaw'
 import { Problem } from './Problem'
 import { ScrollRegion } from './ScrollRegion'
 import { Field, SendForm } from './SendForm'
@@ -45,11 +46,12 @@ export function Connections({
         onChange={(on) => call(`${path}/browser`, 'PUT', { on })}
       />
       <Channels bot={bot} name={row.profile.name} call={call} onChange={onChange} />
-      <LoopClaw
+      <Assistants
         name={row.profile.name}
-        address={bot.loopclaw}
-        onConnect={(loopclaw) => call(`${path}/loopclaw`, 'PUT', loopclaw)}
-        onDisconnect={() => call(`${path}/loopclaw`, 'DELETE')}
+        assistants={bot.assistants}
+        onConnect={(assistant) => call(`${path}/assistants`, 'POST', assistant)}
+        onAsks={(id, asks) => call(`${path}/assistants/${id}`, 'PATCH', { asks })}
+        onDisconnect={(id) => call(`${path}/assistants/${id}`, 'DELETE')}
       />
     </ScrollRegion>
   )
@@ -203,32 +205,5 @@ function Account({
         </SendForm>
       )}
     </li>
-  )
-}
-
-function AskSwitch({
-  app,
-  asks,
-  onChange,
-}: {
-  app: string
-  asks: boolean
-  onChange: (asks: boolean) => Promise<void>
-}) {
-  const id = useId()
-  const { busy, error, run } = useSend()
-  return (
-    <div className="relative grid gap-1 px-1 text-sm">
-      <div className="flex items-center justify-between gap-4">
-        <label htmlFor={id}>Ask me before every use of {app}</label>
-        <Switch
-          id={id}
-          checked={asks}
-          disabled={busy}
-          onCheckedChange={(next) => void run(() => onChange(next))}
-        />
-      </div>
-      <Problem>{error}</Problem>
-    </div>
   )
 }

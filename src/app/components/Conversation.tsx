@@ -185,7 +185,8 @@ export function Conversation({
             <div key={request.id} className="ml-11 grid grid-cols-1 gap-3">
               <article
                 aria-label={request.subject}
-                className="rounded-2xl border border-border bg-card p-5"
+                // Every line in full: the end of one is where a surprise would hide.
+                className="rounded-2xl border border-border bg-card p-5 [&_pre]:whitespace-pre-wrap [&_pre]:[overflow-wrap:anywhere] [&_pre_*]:whitespace-pre-wrap"
               >
                 <h3 className="mb-2 break-words font-semibold text-xl tracking-tight">
                   {request.subject}

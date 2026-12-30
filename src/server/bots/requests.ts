@@ -1,12 +1,30 @@
-import type { PendingRequest } from '../../shared/bots.js'
+import type { AssistantView, PendingRequest } from '../../shared/bots.js'
 import { requestsOf } from './approvals.js'
 import { appToolOf } from './apps.js'
+import { assistantsOf, assistantToolOf } from './assistants.js'
 import { browserRequestsOf } from './browser-approvals.js'
 import { inputOf, readRows } from './conversation.js'
 import type { Bot } from './team.js'
 
-function previewOf(toolName: string, input: Record<string, unknown>) {
-  const { title, body } = input
+/** The text as it is: rendered, it could hide a part of what the owner says yes to. */
+function verbatim(text: string): string {
+  const longest = Math.max(2, ...(text.match(/`+/g) ?? []).map((run) => run.length))
+  const fence = '`'.repeat(longest + 1)
+  return `${fence}text\n${text}\n${fence}`
+}
+
+/** `assistants` are the ones of the bot, for the name of the one that gets the work. */
+export function previewOf(
+  toolName: string,
+  input: Record<string, unknown>,
+  assistants: readonly AssistantView[],
+) {
+  const { title, body, message } = input
+  const id = assistantToolOf(toolName)
+  if (id !== undefined && typeof message === 'string') {
+    const name = assistants.find((one) => one.id === id)?.name ?? id
+    return { subject: `Work for ${name}`, preview: verbatim(message) }
+  }
   if (typeof title === 'string' && typeof body === 'string') {
     return { subject: title, preview: body }
   }
@@ -21,10 +39,11 @@ function previewOf(toolName: string, input: Record<string, unknown>) {
 export async function pendingOf(bot: Bot): Promise<PendingRequest[]> {
   const stored = await requestsOf(bot.sessionId)
   const rows = stored.length === 0 ? [] : readRows(bot.sessionId)
+  const assistants = stored.length === 0 ? [] : await assistantsOf(bot.handle)
   const requests = stored.map((one) => ({
     id: one.approvalId,
     question: one.question ?? `Allow ${one.toolName}?`,
-    ...previewOf(one.toolName, inputOf(rows, one.toolUseId)),
+    ...previewOf(one.toolName, inputOf(rows, one.toolUseId), assistants),
   }))
   return [...requests, ...browserRequestsOf(bot.handle)]
 }

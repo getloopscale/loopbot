@@ -4,10 +4,10 @@ import { isWorking } from './agent.js'
 import { channelsOf } from './channels.js'
 import { appsOf } from './apps.js'
 import { requestsOf } from './approvals.js'
+import { assistantsOf } from './assistants.js'
 import { browserRulesOf, isBrowserWaiting } from './browser-approvals.js'
 import { codingOf } from './code.js'
 import { readRows, toEntries } from './conversation.js'
-import { loopClawOf } from './loopclaw.js'
 import { memoriesOf } from './memory.js'
 import { pendingOf } from './requests.js'
 import { routinesOf } from './routines.js'
@@ -56,7 +56,6 @@ export async function teamView(): Promise<TeamView> {
 
 export async function botView(bot: Bot): Promise<BotView> {
   const rows = readRows(bot.sessionId)
-  const loopclaw = await loopClawOf(bot.handle)
   const coding = codingOf(bot.handle)
   const examples = exampleOf(bot)
   return {
@@ -73,7 +72,7 @@ export async function botView(bot: Bot): Promise<BotView> {
     browser: bot.browser ?? false,
     browserRules: await browserRulesOf(bot.handle),
     channels: await channelsOf(bot.handle),
-    ...(loopclaw === undefined ? {} : { loopclaw }),
+    assistants: await assistantsOf(bot.handle),
     ...(coding === undefined ? {} : { coding }),
   }
 }

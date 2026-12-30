@@ -28,7 +28,7 @@ function wordsFor(part: Part): string {
   if (name === 'hand_over_task') {
     return typeof input.name === 'string' ? `Handing it to ${input.name}` : 'Handing it over'
   }
-  if (name === 'ask_loopclaw') return 'Asking its LoopClaw'
+  if (name.startsWith('assistant_')) return `Asking ${name.slice('assistant_'.length)}`
   if (name === 'write_code') return 'Writing code with LoopCode'
   if (name === 'publish_post') return 'Preparing the post'
   if (name.startsWith('mcp_browser_')) return 'Using the computer'

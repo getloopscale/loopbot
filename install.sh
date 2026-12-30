@@ -43,8 +43,13 @@ docker run --detach --name loopbot --restart unless-stopped --stop-timeout 30 --
   --env HOME="$data" --env PORT="$port" --env LOOPBOT_IMAGE="$image" ${LOOPBOT_URL:+--env LOOPBOT_URL="$LOOPBOT_URL"} \
   "$image" >/dev/null
 
+# The link is in the log before the server listens.
+answers() {
+  docker exec loopbot node -e 'fetch(`http://127.0.0.1:${process.env.PORT}/api/health`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))' 2>/dev/null
+}
+
 tries=0
-until link="$(docker logs loopbot 2>&1 | grep -o 'http[^ ]*#ticket=[^ ]*' | tail -n 1)" && [ -n "$link" ]; do
+until link="$(docker logs loopbot 2>&1 | grep -o 'http[^ ]*#ticket=[^ ]*' | tail -n 1)" && [ -n "$link" ] && answers; do
   tries=$((tries + 1))
   if [ "$tries" -gt 60 ] || [ "$(docker inspect --format '{{.State.Running}}' loopbot)" != true ]; then
     docker logs --tail 20 loopbot >&2

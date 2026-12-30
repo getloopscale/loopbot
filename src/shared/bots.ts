@@ -87,6 +87,15 @@ export interface AppView {
   signedOut: boolean
 }
 
+/** A personal assistant of the owner, of any product that speaks A2A. */
+export interface AssistantView {
+  id: string
+  name: string
+  url: string
+  /** On: every piece of work waits for the owner. */
+  asks: boolean
+}
+
 /** What a bot used in the last days. */
 export interface UsageView {
   days: number
@@ -194,8 +203,8 @@ export interface BotView {
   /** On: the bot has a browser of its own. */
   browser: boolean
   browserRules: BrowserRules
-  /** The address of the LoopClaw it gives work to. */
-  loopclaw?: string
+  /** The personal assistants it gives work to. */
+  assistants: AssistantView[]
   /** The chat apps the owner put the bot in. */
   channels: ChannelView[]
 }

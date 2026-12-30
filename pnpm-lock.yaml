@@ -204,13 +204,13 @@ importers:
         version: 0.24.0(bea99e21d95d9f103893555203e40da8)
       loopzero-agent-store:
         specifier: ^0.2.0
-        version: 0.2.0(loopzero-agents@0.21.2(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7))(zod@4.6.7)
+        version: 0.2.0(loopzero-agents@0.21.3(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7))(zod@4.6.7)
       loopzero-agents:
-        specifier: ^0.21.2
-        version: 0.21.2(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
+        specifier: ^0.21.3
+        version: 0.21.3(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
       loopzero-board:
         specifier: ^0.4.0
-        version: 0.4.0(loopzero-agents@0.21.2(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7))
+        version: 0.4.0(loopzero-agents@0.21.3(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7))
       loopzero-connect:
         specifier: ^0.3.0
         version: 0.3.0(loopzero@0.24.0(bea99e21d95d9f103893555203e40da8))
@@ -234,7 +234,7 @@ importers:
         version: 0.6.0(baileys@7.3.1(sharp@0.35.6(@types/node@22.20.8)))(loopzero-gateway@0.7.2(loopzero-sdk@0.27.4(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))
       loopzero-host:
         specifier: ^0.10.0
-        version: 0.10.0(740b44a9c847fde39237ce082a4455f2)
+        version: 0.10.0(795ef16eda0eb1d001a01c249690087f)
       loopzero-presenter:
         specifier: ^0.3.0
         version: 0.3.0(loopzero-sdk@0.27.4(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))(zod@4.6.7)
@@ -2929,8 +2929,8 @@ packages:
       loopzero-agents: '>=0.8.0 <1.0.0'
       zod: ^4.0.0
 
-  loopzero-agents@0.21.2:
-    resolution: {integrity: sha512-wsgQCbb11zX+3bI2FGwnFzgaRVLktYo8FTOgTaJZrGmlIMa4xYyekCI8fIAsNy/jvbPRehdrgHO1VOV3SqnpDg==}
+  loopzero-agents@0.21.3:
+    resolution: {integrity: sha512-pJjIqlHpnJBHQzBA1gIdGixgjgt6M9FPm381BHVBy4AYbZo97voU/RMLpIXVTM2PaBjVRFBLQNabFDQlfuY7Sg==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
       '@jitl/quickjs-wasmfile-release-sync': 0.32.0
@@ -6865,12 +6865,12 @@ snapshots:
 
   longest-streak@3.1.0: {}
 
-  loopzero-agent-store@0.2.0(loopzero-agents@0.21.2(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7))(zod@4.6.7):
+  loopzero-agent-store@0.2.0(loopzero-agents@0.21.3(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7))(zod@4.6.7):
     dependencies:
-      loopzero-agents: 0.21.2(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
+      loopzero-agents: 0.21.3(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
       zod: 4.6.7
 
-  loopzero-agents@0.21.2(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7):
+  loopzero-agents@0.21.3(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7):
     dependencies:
       '@a2a-js/sdk': 1.3.0(express@5.3.0(supports-color@7.2.0))
       loopzero-http: 0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)
@@ -6910,9 +6910,9 @@ snapshots:
       - unpdf
       - vitest
 
-  loopzero-board@0.4.0(loopzero-agents@0.21.2(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)):
+  loopzero-board@0.4.0(loopzero-agents@0.21.3(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)):
     dependencies:
-      loopzero-agents: 0.21.2(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
+      loopzero-agents: 0.21.3(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
 
   loopzero-connect@0.3.0(loopzero@0.24.0(bea99e21d95d9f103893555203e40da8)):
     dependencies:
@@ -6952,14 +6952,14 @@ snapshots:
     dependencies:
       loopzero-sdk: 0.27.4(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)
 
-  loopzero-host@0.10.0(740b44a9c847fde39237ce082a4455f2):
+  loopzero-host@0.10.0(795ef16eda0eb1d001a01c249690087f):
     dependencies:
       '@playwright/mcp': 0.0.83
       loopzero-sdk: 0.27.4(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)
       mmdb-lib: 3.0.3
       undici: 7.30.1
     optionalDependencies:
-      loopzero-agents: 0.21.2(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
+      loopzero-agents: 0.21.3(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
       loopzero-gateway: 0.7.2(loopzero-sdk@0.27.4(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))
 
   loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7):
@@ -7059,7 +7059,7 @@ snapshots:
       dotenv: 16.6.1
       dotenv-expand: 11.0.7
       goober: 2.2.0(csstype@3.2.4)
-      loopzero-agents: 0.21.2(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
+      loopzero-agents: 0.21.3(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
       loopzero-http: 0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7)
       loopzero-presenter: 0.3.0(loopzero-sdk@0.27.4(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))(zod@4.6.7)
       picomatch: 4.0.7

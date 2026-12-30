@@ -7,6 +7,7 @@ import {
 
 import type { ChatEntry, WorkItem } from '../../shared/bots.js'
 import { appToolOf } from './apps.js'
+import { assistantToolOf } from './assistants.js'
 import { readOrigin, SILENT } from './origin.js'
 
 type Row = Record<string, unknown>
@@ -34,7 +35,8 @@ function resultText(output: unknown): string {
     .join('')
 }
 
-type Did = 'read' | 'calculated' | 'remembered' | 'asked' | 'claw' | 'handed' | 'published' | 'used'
+type Did =
+  'read' | 'calculated' | 'remembered' | 'asked' | 'assistant' | 'handed' | 'published' | 'used'
 
 /** How many of each thing, in the owner's words. */
 const PHRASES: Record<Did, (count: number) => string> = {
@@ -43,7 +45,7 @@ const PHRASES: Record<Did, (count: number) => string> = {
     count === 1 ? 'worked something out' : `worked something out ${count} times`,
   remembered: (count) => (count === 1 ? 'remembered a fact' : `remembered ${count} facts`),
   asked: (count) => (count === 1 ? 'asked a teammate' : `asked teammates ${count} times`),
-  claw: (count) => (count === 1 ? 'asked LoopClaw' : `asked LoopClaw ${count} times`),
+  assistant: (count) => (count === 1 ? 'asked an assistant' : `asked assistants ${count} times`),
   handed: (count) => (count === 1 ? 'handed over a task' : `handed over ${count} tasks`),
   published: (count) => (count === 1 ? 'published a post' : `published ${count} posts`),
   used: (count) => (count === 1 ? 'used an app' : `used apps ${count} times`),
@@ -64,8 +66,6 @@ function workOf(part: Part): { did: Did; item: WorkItem } | undefined {
       return { did: 'remembered', item: { id, label: said('fact') } }
     case 'ask_teammate':
       return { did: 'asked', item: { id, label: said('question'), detail: said('name') } }
-    case 'ask_loopclaw':
-      return { did: 'claw', item: { id, label: said('message') } }
     case 'hand_over_task':
       return { did: 'handed', item: { id, label: said('title'), detail: said('name') } }
     case 'publish_post': {
@@ -74,6 +74,10 @@ function workOf(part: Part): { did: Did; item: WorkItem } | undefined {
       return { did: 'published', item: { id, label: said('title'), href: `/api/posts/${post}` } }
     }
     default: {
+      const assistant = assistantToolOf(String(part.toolName))
+      if (assistant !== undefined) {
+        return { did: 'assistant', item: { id, label: said('message'), detail: assistant } }
+      }
       const used = appToolOf(String(part.toolName))
       if (used === undefined) return undefined
       return { did: 'used', item: { id, label: used.tool, detail: used.app } }

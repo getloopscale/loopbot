@@ -48,8 +48,16 @@ Each bot has its own, under **Connections**.
   to the right page, and Slack's opens with the app filled in.
 - **WhatsApp**: scan a code with the phone, as you do for WhatsApp Web. Use a number that is only for the
   bot: this way in is not official, and WhatsApp can block the number.
-- **LoopClaw**: if you run one, give its address and its `LOOPCLAW_A2A_TOKEN`. The bot then speaks for it in
-  the team: it gives it work and brings back the answer.
+- **Your personal assistant**: OpenClaw, Hermes Agent, LoopClaw, or any other that speaks
+  [A2A](https://a2a-protocol.org). Turn A2A on in the assistant, then give its address and the token you set
+  there. The bot gives it work and brings back the answer, and asks you before each piece of work until you
+  turn that off.
+
+  | Assistant    | Where A2A is set                                                          | Address                  |
+  | ------------ | ------------------------------------------------------------------------- | ------------------------ |
+  | OpenClaw     | `channels.a2a` in `openclaw.json`, with a token for LoopBot               | `http://localhost:18789` |
+  | Hermes Agent | the `a2a` platform of the gateway, with `A2A_PEER_TOKENS=loopbot:<token>` | `http://localhost:9900`  |
+  | LoopClaw     | `LOOPCLAW_A2A_TOKEN`                                                      | where LoopClaw runs      |
 
 In all four chat apps, the screen then shows a code. Send it to your bot: whoever does is its owner. It answers only
 you, in direct messages, sends you what its routines find, and stays silent with anyone else.
