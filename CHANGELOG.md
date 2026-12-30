@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- What a restore set aside is deleted after a week, as the daily backups are. It stayed on the disk for good, sign-ins included (#1).
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

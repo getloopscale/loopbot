@@ -10,6 +10,8 @@ import { backupsIn, leavesOut, rootsIn } from './plan.ts'
 const KEPT = 7
 const LOOK_MS = 60 * 60_000
 const DAY = /^\d{4}-\d{2}-\d{2}$/
+/** What `restore.ts` sets aside before it writes, with the day it did. */
+const SET_ASIDE = /^before-restore-(\d{4}-\d{2}-\d{2})T/
 
 /** On `globalThis` for the reason the scheduler is: see `../bots/routines.ts`. */
 const SLOT = Symbol.for('app.backups')
@@ -34,7 +36,12 @@ export async function keepBackup(home: string, now = new Date()): Promise<void> 
     await rename(part, join(backupsIn(home), today))
   }
   const days = await daysIn(home)
-  for (const old of days.slice(0, -KEPT)) {
+  const oldest = new Date(now.getTime() - (KEPT - 1) * 24 * LOOK_MS).toISOString().slice(0, 10)
+  const setAside = (await readdir(backupsIn(home))).filter((name) => {
+    const day = SET_ASIDE.exec(name)?.[1]
+    return day !== undefined && day < oldest
+  })
+  for (const old of [...days.slice(0, -KEPT), ...setAside]) {
     await rm(join(backupsIn(home), old), { recursive: true, force: true })
   }
 }

@@ -147,8 +147,9 @@ its name:
 curl -fsSL https://github.com/getloopscale/loopbot/releases/latest/download/install.sh | LOOPBOT_RESTORE=2026-12-30 sh
 ```
 
-What was there before the restore becomes a backup too, so you can undo it. WhatsApp is not in a
-backup. A restore on the same machine keeps it connected. On another machine, scan its code again.
+What was there before the restore becomes a backup too, kept for a week, so you can undo it. WhatsApp
+is not in a backup. A restore on the same machine keeps it connected. On another machine, scan its
+code again.
 
 The backups hold your sign-ins, unencrypted, and are on the same disk. Copy the folder to another
 machine to survive the loss of this one.

@@ -59,6 +59,19 @@ it('keeps what cannot come back by itself, once a day, for a week', async () => 
   }
 })
 
+it('drops what a restore set aside after a week, and leaves the folders of others', async () => {
+  const { home, put } = installed()
+  const names = [
+    'before-restore-2026-01-02T23-59-59-999Z',
+    'before-restore-2026-01-03T00-00-00-000Z',
+    'before-restore-mine',
+    'my own copy',
+  ]
+  for (const name of names) put(`backups/${name}/bots/team.json`, 'the team')
+  await keepBackup(home, new Date(Date.UTC(2026, 0, 9)))
+  expect(readdirSync(join(home, 'backups'))).toEqual(['2026-01-09', ...names.slice(1)])
+})
+
 it('goes back to a backup, and back again, as the installer does it', async () => {
   const { home, put } = installed()
   await keepBackup(home, new Date(Date.UTC(2026, 0, 1)))
