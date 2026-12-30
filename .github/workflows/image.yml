@@ -93,7 +93,9 @@ jobs:
         run: |
           digest() { docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'; }
           tags=(--tag "$IMAGE:edge")
-          if ! docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+          if ! found="$(digest "$IMAGE:$VERSION" 2>&1)"; then
+            # Only a registry that says so makes the version new. Any other failure would overwrite a release.
+            [[ "$found" == *"not found"* ]] || { echo "::error::could not look up $VERSION: $found"; exit 1; }
             # Without notes nothing is published, so a release never comes out empty.
             grep -qF "## [$VERSION]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
             tags+=(--tag "$IMAGE:$VERSION" --tag "$IMAGE:latest")
