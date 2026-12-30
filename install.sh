@@ -7,6 +7,7 @@
 # LOOPBOT_PORT   the port on this machine (default: 3000)
 # LOOPBOT_URL    the address you open it at, behind a proxy with HTTPS
 # LOOPBOT_IMAGE  the image to run
+# LOOPBOT_RESTORE  the name of a backup under $LOOPBOT_HOME/backups to go back to, such as 2026-12-30
 set -eu
 
 image="${LOOPBOT_IMAGE:-ghcr.io/getloopscale/loopbot:latest}"
@@ -25,6 +26,9 @@ docker info >/dev/null 2>&1 || fail "this user cannot reach Docker. Start it, or
 [ -S "$socket" ] || fail "Docker does not listen on $socket"
 case "$data" in /*) ;; *) fail "LOOPBOT_HOME has to be a full path" ;; esac
 
+[ -z "${LOOPBOT_RESTORE:-}" ] || [ -f "$data/backups/$LOOPBOT_RESTORE/manifest.json" ] ||
+  fail "there is no backup $LOOPBOT_RESTORE in $data/backups"
+
 echo "loopbot: downloading $image"
 # An image that only exists here, such as one you built, has nothing to download.
 pulled="$(docker pull "$image" 2>&1)" || docker image inspect "$image" >/dev/null 2>&1 ||
@@ -35,6 +39,12 @@ chmod 700 "$data"
 # Thirty seconds, so the browsers of the bots have time to write their logins.
 docker stop --time 30 loopbot >/dev/null 2>&1 || true
 docker rm loopbot >/dev/null 2>&1 || true
+
+if [ -n "${LOOPBOT_RESTORE:-}" ]; then
+  docker run --rm --network none --user "$(id -u):$(id -g)" --volume "$data:$data" --env HOME=/tmp "$image" \
+    node src/server/backup/restore.ts "$data" "$LOOPBOT_RESTORE" ||
+    fail "the backup was not restored, and nothing changed. Run this again without LOOPBOT_RESTORE to start LoopBot"
+fi
 
 # The bots' computers are containers of this same Docker, on ports of this machine's loopback.
 docker run --detach --name loopbot --restart unless-stopped --stop-timeout 30 --network host \

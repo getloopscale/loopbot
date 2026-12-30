@@ -6,7 +6,7 @@ import {
 } from 'loopzero-agents/session'
 
 import type { ChatEntry, WorkItem } from '../../shared/bots.js'
-import { FILE_TOOLS } from '../../shared/files.js'
+import { FILE_TOOLS, GIVEN } from '../../shared/files.js'
 import { appToolOf } from './apps.js'
 import { assistantToolOf } from './assistants.js'
 import { REMEMBERED } from './memory.js'
@@ -42,6 +42,9 @@ type Did =
   | 'read'
   | 'opened'
   | 'calculated'
+  | 'ran'
+  | 'scheduled'
+  | 'gave'
   | 'remembered'
   | 'asked'
   | 'assistant'
@@ -56,6 +59,9 @@ const PHRASES: Record<Did, (count: number) => string> = {
   opened: (count) => (count === 1 ? 'opened a file' : `opened ${count} files`),
   calculated: (count) =>
     count === 1 ? 'worked something out' : `worked something out ${count} times`,
+  scheduled: (count) => (count === 1 ? 'made a routine' : `made ${count} routines`),
+  ran: (count) => (count === 1 ? 'ran a command' : `ran ${count} commands`),
+  gave: (count) => (count === 1 ? 'made a file' : `made ${count} files`),
   remembered: (count) => (count === 1 ? 'remembered a fact' : `remembered ${count} facts`),
   asked: (count) => (count === 1 ? 'asked a teammate' : `asked teammates ${count} times`),
   assistant: (count) => (count === 1 ? 'asked an assistant' : `asked assistants ${count} times`),
@@ -77,6 +83,19 @@ function workOf(part: Part): { did: Did; item: WorkItem } | undefined {
       return { did: 'searched', item: { id, label: said('query') } }
     case 'calculate':
       return { did: 'calculated', item: { id, label: 'Ran code to get the exact answer' } }
+    case 'schedule_job':
+      if (!resultText(part.output).startsWith('{"ok":true')) return undefined
+      return { did: 'scheduled', item: { id, label: said('prompt') } }
+    case 'run_command':
+      return { did: 'ran', item: { id, label: said('command').slice(0, 300) } }
+    case 'give_file': {
+      const [given = ''] = resultText(part.output).split('\n')
+      if (!given.startsWith(GIVEN)) return undefined
+      return {
+        did: 'gave',
+        item: { id, label: said('path'), href: given.slice(GIVEN.length).trim() },
+      }
+    }
     case 'remember':
       if (resultText(part.output) !== REMEMBERED) return undefined
       return { did: 'remembered', item: { id, label: said('fact') } }
@@ -103,6 +122,9 @@ function workOf(part: Part): { did: Did; item: WorkItem } | undefined {
     }
   }
 }
+
+/** What leaves no trace, so a routine with nothing to say need not show it. */
+const LOOKED: readonly Did[] = ['searched', 'read', 'opened', 'calculated']
 
 /** `Read 3 pages, published a post`. */
 function summaryOf(work: readonly { did: Did }[]): string {
@@ -158,7 +180,14 @@ export function toEntries(rows: readonly Row[]): ChatEntry[] {
     if (origin?.kind === 'room') continue
 
     const work = parts.flatMap((part) => workOf(part) ?? [])
-    if (work.length > 0) {
+    const said = text.replaceAll(SILENT, '').trim()
+    // A routine that watches something would fill the conversation with every look at it.
+    const isQuiet =
+      origin?.kind === 'routine' &&
+      text !== '' &&
+      said === '' &&
+      work.every(({ did }) => LOOKED.includes(did))
+    if (work.length > 0 && !isQuiet) {
       const items = work.map(({ item }) => item)
       entries.push({
         id: `${message.id}-work`,
@@ -168,7 +197,6 @@ export function toEntries(rows: readonly Row[]): ChatEntry[] {
         ...when,
       })
     }
-    const said = text.replaceAll(SILENT, '').trim()
     if (said !== '') {
       const asked = origin?.kind === 'routine' ? { routine: origin.name } : {}
       entries.push({ id: message.id, from: 'bot', text: said, ...when, ...asked })
@@ -208,6 +236,14 @@ function lastWordIn(own: readonly Row[]): Row | undefined {
   return blocksOf(last).some((block) => block.type === 'tool_use') ? undefined : last
 }
 
+/** Whether the owner wrote the last message, on screen or in a chat app. */
+export function ownerWrote(rows: readonly Row[]): boolean {
+  const last = rows.findLast(isPrompt)
+  if (last === undefined) return false
+  const kind = readOrigin(textOf(last)).origin?.kind
+  return kind === undefined || kind === 'owner'
+}
+
 /** The tools called in a turn that has not ended, which goes on after a yes or a restart. */
 export function toolsOfOpenTurn(rows: readonly Row[]): string[] {
   const own = rows.slice(rows.findLastIndex(isPrompt) + 1)
@@ -235,6 +271,27 @@ export function turnIn(
   const last = lastWordIn(own)
   if (last !== undefined) return { state: 'answered', text: textOf(last) }
   return { state: 'open', decided: own.some((row) => row.subtype === 'tool_decisions') }
+}
+
+/** The files the bot gave its owner in the turn named `turn`. */
+export function givenIn(rows: readonly Row[], turn: string): string[] {
+  const given: string[] = []
+  let isInTurn = false
+  for (const message of threadToUIMessages(rows)) {
+    const parts = message.parts as readonly Part[]
+    if (message.role === 'user') {
+      const said = parts.find((part) => part.type === 'text')?.text
+      if (typeof said === 'string') isInTurn = readOrigin(said).origin?.turn === turn
+    } else if (isInTurn) {
+      given.push(
+        ...parts.flatMap((part) => {
+          const work = workOf(part)
+          return work?.did === 'gave' ? [work.item.label] : []
+        }),
+      )
+    }
+  }
+  return [...new Set(given)]
 }
 
 /** The name of the turn the conversation ended in, when it has one. */

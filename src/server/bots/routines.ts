@@ -3,15 +3,17 @@ import { join } from 'node:path'
 import {
   createJobStore,
   createScheduler,
+  createScheduleTools,
   type RunResult,
   type Scheduler,
 } from 'loopzero-agents/tools'
 import { frameUntrusted } from 'loopzero-gateway-agent'
+import type { CustomTool } from 'loopzero-sdk'
 import type { BotRoutineSchedule } from 'loopzero-ui'
 import { z } from 'zod'
 
 import type { RoutineRun, RoutineView } from '../../shared/bots.js'
-import { inWords, toCron } from '../../shared/schedule.js'
+import { cronInWords, inWords, toCron } from '../../shared/schedule.js'
 import { askOnce } from './agent.js'
 import { DATA_DIR, jsonFile } from './store.js'
 import { findBot } from './team.js'
@@ -171,6 +173,21 @@ export async function addRoutine(
     createdAt: Date.now(),
   })
 }
+
+/** How a bot makes, lists and ends its own routines when its owner asks in the conversation. */
+export const scheduleToolsOf = (handle: string, timezone: string): CustomTool[] =>
+  createScheduleTools({
+    target: { platform: 'app', channelId: handle },
+    scheduler: {
+      ...scheduler(),
+      add: (job) =>
+        scheduler().add({
+          ...job,
+          name: cronInWords(job.cron, timezone),
+          ...(job.cron.startsWith('@') ? {} : { timezone: job.timezone ?? timezone }),
+        }),
+    },
+  })
 
 export async function addHook(handle: string, instruction: string): Promise<void> {
   const added = { id: crypto.randomUUID(), handle, instruction, enabled: true }

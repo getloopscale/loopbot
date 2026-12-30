@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { toEntries, toolsOfOpenTurn } from './conversation.js'
+import { ownerWrote, toEntries, toolsOfOpenTurn } from './conversation.js'
 import { markOrigin, type Origin } from './origin.js'
 import { NOT_FROM_OUTSIDE } from './reading.js'
 
@@ -132,4 +132,47 @@ it('knows the tools of a turn that goes on, and none once it ended', () => {
   ]
   expect(toolsOfOpenTurn(open)).toEqual(['web_fetch'])
   expect(toolsOfOpenTurn([...open, bot('4', [text('Two launches.')])])).toEqual([])
+})
+
+describe('a routine that found nothing', () => {
+  const prompt = markOrigin(routine, 'Watch the stock')
+  const looks = [
+    user('1', prompt),
+    bot('2', [call('a', 'web_fetch', { url: 'https://shop.example/stock' })]),
+    user('3', [result('a', 'Out of stock')]),
+  ]
+
+  it('leaves no trace when it only looked', () => {
+    expect(toEntries([...looks, bot('4', [text('[SILENT]')])])).toEqual([])
+    expect(toEntries([...looks, bot('4', [text('It is back.')])])).toHaveLength(2)
+  })
+
+  it('still shows what it did', () => {
+    const entries = toEntries([
+      ...looks,
+      bot('4', [call('b', 'hand_over_task', { name: 'Quill', title: 'Write the news' })]),
+      user('5', [result('b', 'ok')]),
+      bot('6', [text('[SILENT]')]),
+    ])
+    expect(entries).toMatchObject([{ from: 'work', summary: 'Read a page, handed over a task' }])
+  })
+})
+
+describe('ownerWrote', () => {
+  const owner: Origin = { kind: 'owner', name: 'Telegram' }
+  it.each([
+    ['on screen', 'Watch the stock', true],
+    ['in a chat app', markOrigin(owner, 'Watch the stock'), true],
+    ['a routine', markOrigin(routine, 'Watch the stock'), false],
+    ['a teammate', markOrigin(teammate, 'Watch the stock'), false],
+  ])('%s', (_who, said, expected) => {
+    const rows = [
+      user('1', 'Hello'),
+      bot('2', [text('Hi')]),
+      user('3', said),
+      bot('4', [call('a', 'web_fetch', {})]),
+      user('5', [result('a', 'a page')]),
+    ]
+    expect(ownerWrote(rows)).toBe(expected)
+  })
 })

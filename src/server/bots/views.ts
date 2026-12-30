@@ -1,4 +1,5 @@
 import type { BotRow, BotView, ChatEntry, TeamView } from '../../shared/bots.js'
+import { lastBackup } from '../backup/backups.js'
 import { modelConnection } from '../model/connection.js'
 import { isWorking } from './agent.js'
 import { channelsOf } from './channels.js'
@@ -14,6 +15,7 @@ import { routinesOf } from './routines.js'
 import { skillsFor } from './skills.js'
 import { type Bot, exampleOf, readTeam } from './team.js'
 import { usageOf } from './usage.js'
+import { canHear } from './voice.js'
 
 /** What arrived without the owner asking and was not seen: a routine's report, a teammate's question. */
 function unreadIn(entries: readonly ChatEntry[], readAt: string): number {
@@ -45,6 +47,7 @@ async function rowOf(bot: Bot): Promise<BotRow> {
 }
 
 export async function teamView(): Promise<TeamView> {
+  const backup = lastBackup()
   const [team, model] = await Promise.all([readTeam(), modelConnection.current()])
   return {
     bots: await Promise.all(team.bots.map(rowOf)),
@@ -53,7 +56,9 @@ export async function teamView(): Promise<TeamView> {
     ...(model === undefined ? {} : { model }),
     ...(team.backupModel ? { backupModel: team.backupModel } : {}),
     spendLimitUsd: team.spendLimitUsd ?? 0,
+    ...(team.timezone === undefined ? {} : { timezone: team.timezone }),
     spentUsd: (await usageOf()).costUsd,
+    ...(backup === undefined ? {} : { backup }),
   }
 }
 
@@ -62,6 +67,7 @@ export async function botView(bot: Bot): Promise<BotView> {
   const coding = codingOf(bot.handle)
   const examples = exampleOf(bot)
   return {
+    hears: canHear(),
     handle: bot.handle,
     sessionId: bot.sessionId,
     examples: examples.length,

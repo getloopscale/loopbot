@@ -12,7 +12,7 @@ RUN ./node_modules/.bin/loopzero build
 FROM docker:29-cli AS docker
 
 FROM node:22.23.3-bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git tini \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git python3 tini \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-buildx

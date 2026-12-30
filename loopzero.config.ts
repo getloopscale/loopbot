@@ -33,6 +33,13 @@ export default config()
       },
     },
     devtools: { position: 'bottom-left' },
+    security: {
+      headers: {
+        // The framework's own list, with the microphone open to LoopBot alone, for the owner to talk.
+        permissionsPolicy:
+          'geolocation=(), camera=(), microphone=(self), payment=(), usb=(), accelerometer=(), gyroscope=()',
+      },
+    },
     // Vite prepares these before the first page opens. Finding them later would reload that page.
     viteOptimizeDeps: [
       'loopzero/client',

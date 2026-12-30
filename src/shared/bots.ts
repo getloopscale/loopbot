@@ -173,6 +173,14 @@ export interface BotRow {
 }
 
 /** A model the owner can pick, and the account it runs on. */
+/** The backups an installed app makes of itself. */
+export interface BackupView {
+  /** The day of the last whole one, such as `2026-12-30`. */
+  day: string | undefined
+  /** Why the one of today was not made. */
+  problem?: string
+}
+
 export interface TeamView {
   bots: BotRow[]
   rules: string
@@ -185,6 +193,9 @@ export interface TeamView {
   spendLimitUsd: number
   /** What they cost so far, without the turns that have no price. */
   spentUsd: number
+  backup?: BackupView
+  /** Where the owner was when they last had LoopBot open. */
+  timezone?: string
 }
 
 /** What LoopCode does for a bot now. */
@@ -196,6 +207,8 @@ export interface CodingView {
 
 /** Everything the open bot shows. */
 export interface BotView {
+  /** Whether a connected account turns speech into text. */
+  hears: boolean
   handle: string
   /** The conversation the server keeps for this bot. */
   sessionId: string

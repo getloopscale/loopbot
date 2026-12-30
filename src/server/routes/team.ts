@@ -15,6 +15,10 @@ export const PATCH = route()
       /** Empty: none. */
       backupModel: z.string().max(200).optional(),
       /** 0: no limit. */
+      timezone: z
+        .string()
+        .refine((name) => Intl.supportedValuesOf('timeZone').includes(name) || name === 'UTC')
+        .optional(),
       spendLimitUsd: z.number().min(0).max(1_000_000).optional(),
     }),
   )

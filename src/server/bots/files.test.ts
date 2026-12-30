@@ -46,18 +46,17 @@ it('gives a file no name that leads out of the folder or breaks the message', as
   expect(await readKept('scout', '../../team.json')).toBeUndefined()
 })
 
-it('gives a bot the means to open its files, and none before it has one', async () => {
-  expect(await fileToolsOf('scout', CHATGPT)).toEqual([])
+it('gives a bot the means to open its files', async () => {
   await keepFile('scout', { name: 'sales.csv', type: 'text/csv', bytes: bytes('May,412') })
 
-  const tools = await fileToolsOf('scout', CHATGPT)
+  const tools = fileToolsOf('scout', CHATGPT)
   const read = tools.find((one) => one.name === 'read_file')
   expect(JSON.stringify(await read?.handler({ path: 'sales.csv' }))).toContain('May,412')
   expect(JSON.stringify(await read?.handler({ path: '../../team.json' }))).toContain(
     'path_traversal',
   )
   expect(tools.map((one) => one.name)).toContain('view_image')
-  const blind = await fileToolsOf('scout', 'openrouter/acme/text-only')
+  const blind = fileToolsOf('scout', 'openrouter/acme/text-only')
   expect(blind.map((one) => one.name)).not.toContain('view_image')
 })
 

@@ -16,6 +16,7 @@ import { FirstBot } from './components/FirstBot'
 import { Gallery } from './components/Gallery'
 import { ModelSetup } from './components/ModelSetup'
 import { Room } from './components/Room'
+import { LastBackup } from './components/LastBackup'
 import { SpendLimit } from './components/SpendLimit'
 import { Tasks } from './components/Tasks'
 import { TeamList } from './components/TeamList'
@@ -74,6 +75,13 @@ export default function Page() {
     })()
   }, [])
 
+  // A bot asked for something "at nine" has to know whose nine it is.
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone
+  useEffect(() => {
+    if (team === undefined || team.timezone === here) return
+    api('/team', 'PATCH', { timezone: here }).catch((cause: unknown) => console.error(cause))
+  }, [team?.timezone, team === undefined, here])
+
   const bots = team?.bots ?? []
   const open = bots.find((one) => one.handle === handle) ?? bots[0]
 
@@ -94,7 +102,9 @@ export default function Page() {
   }
 
   async function changeTeam(
-    change: Partial<Pick<TeamView, 'rules' | 'autopilot' | 'backupModel' | 'spendLimitUsd'>>,
+    change: Partial<
+      Pick<TeamView, 'rules' | 'autopilot' | 'backupModel' | 'spendLimitUsd' | 'timezone'>
+    >,
   ) {
     await api('/team', 'PATCH', change)
     await refresh()
@@ -235,6 +245,7 @@ export default function Page() {
           >
             Change the model
           </Button>
+          {team.backup === undefined ? null : <LastBackup {...team.backup} />}
         </TeamRulesDialog>
       )}
     </div>

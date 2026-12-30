@@ -22,8 +22,8 @@ import { type ChannelId, CHANNELS, type ChannelView } from '../../shared/channel
 import { type AttachedFile, MAX_FILE_BYTES, withFiles } from '../../shared/files.js'
 import { answerApproval, isAwaited, askOnce } from './agent.js'
 import { approvalsOf } from './browser-approvals.js'
-import { readRows, turnOf } from './conversation.js'
-import { keepFile } from './files.js'
+import { givenIn, readRows, turnOf } from './conversation.js'
+import { keepFile, readKept } from './files.js'
 import { noticeOf, pendingOf, readAnswer } from './requests.js'
 import { DATA_DIR, jsonFile } from './store.js'
 import { findBot } from './team.js'
@@ -202,6 +202,25 @@ async function reply(
   return failure === undefined
 }
 
+/** Send a file the bot made, or say where it is when the service does not take it. */
+async function sendFile(handle: string, line: Line, owed: Owed, filename: string): Promise<void> {
+  const { adapter } = line
+  const data = await readKept(handle, filename)
+  if (data !== undefined && adapter.capabilities.attachments.includes('file')) {
+    const file = { kind: 'file' as const, filename, mediaType: 'application/octet-stream', data }
+    const sent = await adapter.sendMessage({
+      channel: { id: owed.channelId, type: 'dm' },
+      text: filename,
+      attachments: [file],
+    })
+    if (sent.ok) return
+    console.error(
+      `${adapter.platform} did not take a file: ${sent.error?.code ?? 'unknown reason'}`,
+    )
+  }
+  await reply(line, owed, `${filename} is in our conversation in LoopBot. I cannot send it here.`)
+}
+
 /** Take a message of the owner to its last word, past their approvals and a restart, and answer it. */
 async function answerOwed(handle: string, id: ChannelId, line: Line, owed: Owed): Promise<void> {
   const { signal } = line.closing
@@ -215,6 +234,9 @@ async function answerOwed(handle: string, id: ChannelId, line: Line, owed: Owed)
     })
     while (line.state !== 'open') await sleep(1000, undefined, { signal })
     if (!(await reply(line, owed, text))) return
+    for (const name of givenIn(readRows(bot.sessionId), owed.turn)) {
+      await sendFile(handle, line, owed, name)
+    }
     await changeLink(handle, id, (link) => ({
       ...link,
       owed: link.owed?.filter((one) => one.turn !== owed.turn),

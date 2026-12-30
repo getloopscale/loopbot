@@ -30,3 +30,16 @@ export async function upload(handle: string, file: File): Promise<AttachedFile> 
   if (!response.ok) throw new Error(await reasonOf(response))
   return (await response.json()) as AttachedFile
 }
+
+/** The words in a recording of the owner. */
+export async function wordsOf(handle: string, recording: Blob): Promise<string> {
+  const body = new FormData()
+  body.append('file', recording, 'voice')
+  const response = await fetch(`/api/bots/${handle}/words`, {
+    method: 'POST',
+    headers: { 'X-LoopZero-Action': '1' },
+    body,
+  })
+  if (!response.ok) throw new Error(await reasonOf(response))
+  return ((await response.json()) as { text: string }).text
+}

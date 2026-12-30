@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { inWords, toCron } from './schedule'
+import { cronInWords, inWords, toCron } from './schedule'
 
 describe('a schedule picked on screen', () => {
   it.each([
@@ -11,5 +11,26 @@ describe('a schedule picked on screen', () => {
   ] as const)('%o runs as "%s" and reads "%s"', (schedule, cron, words) => {
     expect(toCron(schedule)).toBe(cron)
     expect(inWords(schedule)).toBe(words)
+  })
+})
+
+describe('a schedule a bot made', () => {
+  it.each([
+    ['* * * * *', 'Every minute'],
+    ['*/5 * * * *', 'Every 5 minutes'],
+    ['@every 30s', 'Every 30 seconds'],
+    ['@every 1h', 'Every hour'],
+    ['@at 2026-12-31T12:00:00Z', 'Once, Dec 31, 2026, 9:00 AM'],
+    ['0 * * * *', 'Every hour'],
+    ['15 * * * *', 'Every hour, 15 minutes past'],
+    ['0 9 * * *', 'Every day at 09:00'],
+    ['30 8 * * 1-5', 'Every weekday at 08:30'],
+    ['0 9 * * 7', 'Every Sunday at 09:00'],
+    // Nothing shorter says these right, so they stay as they are.
+    ['0 9 1 * *', '0 9 1 * *'],
+    ['0 9-17 * * *', '0 9-17 * * *'],
+    ['0 9 * * 1,3', '0 9 * * 1,3'],
+  ])('%s reads "%s"', (cron, words) => {
+    expect(cronInWords(cron, 'America/Sao_Paulo').replaceAll('\u202f', ' ')).toBe(words)
   })
 })

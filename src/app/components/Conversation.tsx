@@ -18,6 +18,7 @@ import { findReadyMade } from '../../shared/ready-made'
 import { useConversation } from '../hooks/use-conversation'
 import { withFiles } from '../../shared/files'
 import { useFiles } from '../hooks/use-files'
+import { hasMicrophone, useVoice } from '../hooks/use-voice'
 import { api } from '../lib/api'
 import { partsOf } from '../lib/files'
 import { doingIn, spokenOf, textOf } from '../lib/live'
@@ -127,6 +128,14 @@ export function Conversation({
 
   const { waiting, problem: fileProblem, busy: uploading, add, remove, clear } = useFiles(handle)
   const picker = useRef<HTMLInputElement>(null)
+  const voice = useVoice(handle, (text) => setDraft((now) => `${now} ${text}`.trim()))
+  const composerProblem = voice.problem ?? fileProblem
+  const notes = {
+    off: undefined,
+    recording: 'Recording. Press the microphone again to finish.',
+    writing: 'Writing down what you said…',
+  }
+  const note = notes[voice.state] ?? (uploading ? 'Adding the file…' : undefined)
 
   function submit(text: string) {
     const message = withFiles(text, waiting)
@@ -279,9 +288,10 @@ export function Conversation({
             onStop={stop}
             onAttach={() => picker.current?.click()}
             onFiles={(files) => void add(files)}
-            {...(fileProblem === undefined ? {} : { error: fileProblem })}
+            {...(bot.hears && hasMicrophone() ? { onVoiceInput: voice.press } : {})}
+            {...(composerProblem === undefined ? {} : { error: composerProblem })}
             attachmentsSlot={
-              waiting.length === 0 && !uploading ? null : (
+              waiting.length === 0 && note === undefined ? null : (
                 <div className="flex flex-wrap items-center gap-2">
                   {waiting.map(({ name, type }) => (
                     <AttachmentChip
@@ -290,11 +300,11 @@ export function Conversation({
                       onRemove={remove}
                     />
                   ))}
-                  {uploading ? (
+                  {note === undefined ? null : (
                     <span role="status" className="text-muted-foreground text-sm">
-                      Adding the file…
+                      {note}
                     </span>
-                  ) : null}
+                  )}
                 </div>
               )
             }

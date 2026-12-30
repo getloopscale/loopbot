@@ -1,4 +1,5 @@
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { mkdir, open, readdir, rm, writeFile } from 'node:fs/promises'
 import { join, parse } from 'node:path'
 
 import { resolveModelCapabilities } from 'loopzero-sdk/models'
@@ -9,7 +10,7 @@ import { createReadPdfTool } from 'loopzero-sdk-tools/read-pdf'
 import { type AttachedFile, MAX_FILE_BYTES } from '../../shared/files.js'
 import { DATA_DIR } from './store.js'
 
-const folderOf = (handle: string) => join(DATA_DIR, 'files', handle)
+export const folderOf = (handle: string) => join(DATA_DIR, 'files', handle)
 
 /** For a photo or a recording a chat app sends without a name. */
 const ENDINGS: Partial<Record<string, string>> = {
@@ -59,7 +60,21 @@ async function namesOf(handle: string): Promise<string[]> {
 export async function readKept(handle: string, name: string): Promise<Uint8Array | undefined> {
   // Only a name that is in the folder, so none can lead out of it.
   if (!(await namesOf(handle)).includes(name)) return undefined
-  return await readFile(join(folderOf(handle), name))
+  // A command of the bot can make a link to any file of the server, or a pipe that never ends.
+  const flags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK
+  const file = await open(join(folderOf(handle), name), flags).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ELOOP' || error.code === 'ENOENT') return undefined
+      throw error
+    },
+  )
+  if (file === undefined) return undefined
+  try {
+    const found = await file.stat()
+    return found.isFile() && found.size <= MAX_FILE_BYTES ? await file.readFile() : undefined
+  } finally {
+    await file.close()
+  }
 }
 
 export async function forgetFiles(handle: string): Promise<void> {
@@ -70,27 +85,26 @@ export async function forgetFiles(handle: string): Promise<void> {
 const sees = (model: string) =>
   /^(openai-chatgpt|anthropic)\//.test(model) || resolveModelCapabilities(model).supportsVision
 
-/** How a bot opens the files the owner gave it. None until there is a file. */
-export async function fileToolsOf(handle: string, model: string) {
-  if ((await namesOf(handle)).length === 0) return []
+/** How a bot opens the files the owner gave it, and the ones it made. */
+export function fileToolsOf(handle: string, model: string) {
   const options = { projectRoot: folderOf(handle) }
-  const about = 'Path is the name the message gives it.'
+  const about = 'Path is the name the message of your owner gives it, or the one you gave it.'
   return [
     createReadFileTool({
       ...options,
-      description: `Read a text file the owner attached, such as a CSV. ${about}`,
+      description: `Read a text file, such as a CSV. ${about}`,
     }),
-    createReadPdfTool({ ...options, description: `Read a PDF the owner attached. ${about}` }),
+    createReadPdfTool({ ...options, description: `Read a PDF. ${about}` }),
     createExtractDocumentTool({
       ...options,
-      description: `Read a Word document (.docx) the owner attached. ${about}`,
+      description: `Read a Word document (.docx). ${about}`,
     }),
     ...(sees(model)
       ? [
           createViewImageTool({
             ...options,
             maxBytes: MAX_FILE_BYTES,
-            description: `Look at a picture the owner attached. ${about}`,
+            description: `Look at a picture. ${about}`,
           }),
         ]
       : []),

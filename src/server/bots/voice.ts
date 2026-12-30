@@ -24,6 +24,9 @@ function transcriber() {
   return undefined
 }
 
+/** Whether a connected account can turn speech into text. */
+export const canHear = (): boolean => transcriber() !== undefined
+
 /** What is said in a recording. `undefined`: no connected account can listen. */
 export async function wordsIn(clip: AudioClip): Promise<string | undefined> {
   return (await transcriber()?.(clip))?.text

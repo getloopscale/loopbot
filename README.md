@@ -68,6 +68,11 @@ you, in direct messages, sends you what its routines find, and stays silent with
 Attach a file in the app, or send it in a chat app. A bot reads PDF, Word (`.docx`), CSV and text files up to 10 MB,
 and looks at pictures when its model can. It does not read Excel files: save the sheet as CSV. Files stay in the bot's own folder until you delete the bot.
 
+A bot can also run commands, in a container that has Python, Node and git. It uses them to work through a large file or to
+make one for you, which then shows up next to its answer. Telegram, Slack and Discord get the file too. WhatsApp only gets a
+note that it is on screen. A command sees the files of that bot and nothing else of your server, uses at most 1 GB of memory and one
+processor, and has no internet, so it runs without asking you.
+
 A voice message is turned into text with an OpenAI or OpenRouter key. A ChatGPT plan alone cannot do it, and the
 bot says so.
 
@@ -130,6 +135,22 @@ and the bot is read when each turn starts, so a change you save on screen applie
 
 The installer keeps all of it under `~/.loopbot`. `.data/` is out of git. Deleting a bot on screen deletes its conversation, memories, files, routines,
 connections and browser. Published posts stay.
+
+### Backups
+
+An installed LoopBot makes a backup of itself every day in `~/.loopbot/backups` and keeps seven. The
+team rules show the day of the last one, or why it failed. To go back to one, run the installer with
+its name:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/getloopscale/loopbot/main/install.sh | LOOPBOT_RESTORE=2026-12-30 sh
+```
+
+What was there before the restore becomes a backup too, so you can undo it. WhatsApp is not in a
+backup. A restore on the same machine keeps it connected. On another machine, scan its code again.
+
+The backups hold your sign-ins, unencrypted, and are on the same disk. Copy the folder to another
+machine to survive the loss of this one.
 
 ## Limits to know about
 

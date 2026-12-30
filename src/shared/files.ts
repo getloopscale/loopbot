@@ -24,6 +24,9 @@ export function splitFiles(message: string): { text: string; files: AttachedFile
 /** The largest file a bot takes, which is also the most the server reads of one. */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 
+/** How the answer of `give_file` starts when the owner has the file. */
+export const GIVEN = 'Given:'
+
 /** The tools that open a file the owner sent. */
 export const FILE_TOOLS: readonly string[] = [
   'read_file',
