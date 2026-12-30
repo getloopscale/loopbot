@@ -1,5 +1,6 @@
 import type { UIMessage } from 'loopzero/client'
 
+import { activityOf } from '../../shared/activity'
 import { FILE_TOOLS } from '../../shared/files'
 
 type Part = UIMessage['parts'][number]
@@ -18,9 +19,11 @@ export function spokenOf(message: UIMessage): UIMessage {
 export const textOf = (message: UIMessage): string =>
   message.parts.flatMap(({ type, text }) => (type === 'text' ? [String(text)] : [])).join('')
 
+const nameOf = (part: Part) => String(part.toolName ?? part.type.replace(/^tool-/, ''))
+
 /** What a tool call is, in the owner's words. */
 function wordsFor(part: Part): string {
-  const name = String(part.toolName ?? part.type.replace(/^tool-/, ''))
+  const name = nameOf(part)
   const input = (part.input ?? {}) as Record<string, unknown>
   if (name === 'web_fetch') {
     const url = String(input.url ?? '')
@@ -45,8 +48,8 @@ function wordsFor(part: Part): string {
 }
 
 /** What the bot is doing while a tool runs, or nothing when it is thinking or writing. */
-export function doingIn(message: UIMessage | undefined): string | undefined {
+export function doingIn(message: UIMessage | undefined) {
   const last = message?.parts.filter(isTool).at(-1)
   if (last === undefined || FINISHED.includes(String(last.state))) return undefined
-  return wordsFor(last)
+  return { words: wordsFor(last), activity: activityOf(nameOf(last)) }
 }

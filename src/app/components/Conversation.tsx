@@ -54,7 +54,11 @@ export function Conversation({
   const reply = live.at(-1)?.role === 'assistant' ? live.at(-1) : undefined
   const doing = doingIn(reply)
   const detail =
-    bot.coding === undefined ? doing : `LoopCode in ${bot.coding.repository}: ${bot.coding.step}`
+    bot.coding === undefined
+      ? doing?.words
+      : `LoopCode in ${bot.coding.repository}: ${bot.coding.step}`
+  // A turn the screen did not start, such as a routine, is known only to the server.
+  const activity = bot.coding === undefined ? (doing?.activity ?? row.activity) : 'code'
   const spoken = live.map(spokenOf).filter((message) => message.parts.length > 0)
   const writing = doing === undefined && spoken.at(-1)?.role === 'assistant'
   // The server stores a turn while it runs, and `live` already shows it. Until it ends, the
@@ -236,6 +240,7 @@ export function Conversation({
             name={profile.name}
             face={profile.face}
             mood="thinking"
+            {...(activity === undefined ? {} : { activity })}
             {...(detail === undefined ? {} : { detail })}
           />
         ) : null}

@@ -1,5 +1,5 @@
 import type { ChannelView } from './channels.js'
-import type { BotFaceLook } from 'loopzero-ui'
+import type { BotFaceActivity, BotFaceLook } from 'loopzero-ui'
 
 /** What the owner writes about a bot. The same fields the Profile tab edits. */
 export interface BotProfile {
@@ -167,6 +167,8 @@ export interface BotRow {
   /** The ready-made bot it came from, so the gallery can mark it as added. */
   madeFrom?: string
   state: 'idle' | 'working' | 'waiting'
+  /** What its face acts out while it works. Absent: it is thinking, or writing its answer. */
+  activity?: BotFaceActivity
   lastMessage?: string
   lastMessageAt?: string
   unread: number

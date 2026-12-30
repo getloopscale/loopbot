@@ -13,7 +13,10 @@ const fetching = (state: string) => ({
 })
 
 it('says what a running tool does, and stops when it ends', () => {
-  expect(doingIn(reply(fetching('input-available')))).toBe('Reading news.ycombinator.com')
+  expect(doingIn(reply(fetching('input-available')))).toEqual({
+    words: 'Reading news.ycombinator.com',
+    activity: 'read',
+  })
   expect(doingIn(reply(fetching('output-available')))).toBeUndefined()
   expect(doingIn(undefined)).toBeUndefined()
 })

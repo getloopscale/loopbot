@@ -1,6 +1,7 @@
 import type { BotRow, BotView, ChatEntry, TeamView } from '../../shared/bots.js'
 import { lastBackup } from '../backup/backups.js'
 import { modelConnection } from '../model/connection.js'
+import { activityNow } from './activity.js'
 import { isWorking } from './agent.js'
 import { channelsOf } from './channels.js'
 import { appsOf } from './apps.js'
@@ -34,12 +35,14 @@ async function rowOf(bot: Bot): Promise<BotRow> {
     .at(-1)
   const waiting = isBrowserWaiting(bot.handle) || (await requestsOf(bot.sessionId)).length > 0
   const busy = isWorking(bot.handle) ? 'working' : 'idle'
+  const activity = !waiting && busy === 'working' ? activityNow(bot.handle) : undefined
   return {
     handle: bot.handle,
     version: bot.version,
     profile: bot.profile,
     ...(bot.madeFrom === undefined ? {} : { madeFrom: bot.madeFrom }),
     state: waiting ? 'waiting' : busy,
+    ...(activity === undefined ? {} : { activity }),
     ...(last === undefined ? {} : { lastMessage: last.text }),
     ...(last?.at === undefined ? {} : { lastMessageAt: last.at }),
     unread: unreadIn(entries, bot.readAt),

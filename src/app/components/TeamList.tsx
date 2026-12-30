@@ -14,6 +14,7 @@ function summaryOf(row: BotRow): BotSummary {
     face,
     enabled,
     ...(row.state === 'idle' ? {} : { mood: row.state === 'waiting' ? 'waiting' : 'thinking' }),
+    ...(row.activity === undefined ? {} : { activity: row.activity }),
     // One line of text, without the marks of Markdown.
     lastMessage: row.lastMessage === undefined ? undefined : plainText(row.lastMessage),
     lastMessageAt: shortTime(row.lastMessageAt),

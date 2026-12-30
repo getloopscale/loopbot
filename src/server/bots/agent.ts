@@ -9,6 +9,7 @@ import { z } from 'zod'
 
 import { modelConnection } from '../model/connection.js'
 import { assistantAccessOf } from './assistants.js'
+import { showsActivity } from './activity.js'
 import { appAccessOf } from './apps.js'
 import { APPROVAL_WAIT_MS, requestsOf } from './approvals.js'
 import { browserAccessOf, browserIsFree, isBrowserTool } from './browser.js'
@@ -235,7 +236,7 @@ async function definitionFor(bot: Bot) {
     .tool(calculateTool)
     .tool(publishPostTool)
     .tool(skillLibraryTool)
-    .hooks(guardsOf(bot))
+    .hooks(showsActivity(bot.handle, guardsOf(bot)))
     // What a bot knows is in `memory.ts`. The SDK would keep a copy of every turn, out of the owner's sight.
     .memory({ enabled: false })
     .mcp({ ...apps.servers, ...(await browserAccessOf(bot)) })

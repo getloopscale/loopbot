@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A bot takes photos, documents and voice messages, in the app and in Telegram, WhatsApp, Slack and Discord. It reads PDF, Word, CSV and text files, and looks at pictures when its model can. In the app, the microphone writes what you say in the message field, for you to check before sending. Voice needs an OpenAI or OpenRouter key.
 - A bot searches the web. On a ChatGPT plan or an OpenAI key there is nothing to set up.
 - A second model can take over when the first one fails, for example when a plan reaches its limit. You choose it where you choose the model.
+- A bot's face shows what it is doing while it works, such as searching, reading a page or asking a teammate, in the team list and in the conversation.
 - An app can be read without asking you each time, while everything that changes something still waits. You turn it on for each app.
 - A limit on what the team may cost in 30 days. At the limit no bot starts a new turn until you raise it.
 - A bot can run commands on a computer of its own, with Python and Node, and give you the files it makes. A command sees only the files of that bot and has no internet.
