@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A bot searches the web. On a ChatGPT plan or an OpenAI key there is nothing to set up.
 - A second model can take over when the first one fails, for example when a plan reaches its limit. You choose it where you choose the model.
 - An app can be read without asking you each time, while everything that changes something still waits. You turn it on for each app.
+- A limit on what the team may cost in 30 days. At the limit no bot starts a new turn until you raise it.
 
 ### Changed
 

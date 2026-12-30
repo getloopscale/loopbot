@@ -32,12 +32,12 @@ export function keepUsage(onEnd: (sessionId: string) => Promise<void>): void {
   })
 }
 
-/** What a bot used in the last days, whoever started its turns. */
-export async function usageOf(sessionId: string): Promise<UsageView> {
+/** What a bot used in the last days, whoever started its turns. With no bot, what all of them did. */
+export async function usageOf(sessionId?: string): Promise<UsageView> {
   const runs =
     (await getTraceStore()?.list({
       agentName: 'bot',
-      sessionId,
+      ...(sessionId === undefined ? {} : { sessionId }),
       from: Date.now() - DAYS * DAY_MS,
       limit: MOST_TURNS,
     })) ?? []

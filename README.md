@@ -147,6 +147,8 @@ connections and browser. Published posts stay.
 - **Apps connect by address.** One that runs as a command has to be added in `src/server/bots/apps.ts`.
 - **Reading is not held.** Opening a page sends its address to that site, without asking you. A page that tricks a bot
   could put something the bot knows into an address.
+- **The spending limit is checked before a turn.** A turn that already started ends first, so the total can pass
+  the limit by the cost of that turn. Turns on a plan have no price and do not count, nor does the work LoopCode does.
 - **Autopilot removes the question.** With it on, `publish_post` runs without asking you.
 
 ## Work on it

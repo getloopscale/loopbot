@@ -14,6 +14,8 @@ export const PATCH = route()
       autopilot: z.boolean().optional(),
       /** Empty: none. */
       backupModel: z.string().max(200).optional(),
+      /** 0: no limit. */
+      spendLimitUsd: z.number().min(0).max(1_000_000).optional(),
     }),
   )
   .handler(async ({ body }) => {

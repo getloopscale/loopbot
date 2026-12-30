@@ -56,6 +56,8 @@ const teamSchema = z.object({
   autopilot: z.boolean(),
   /** The model that answers when the one of a bot fails before it said or did anything. */
   backupModel: z.string().optional(),
+  /** The most the turns of the last 30 days may cost before no bot starts another. 0: no limit. */
+  spendLimitUsd: z.number().optional(),
 })
 export type Team = Omit<z.infer<typeof teamSchema>, 'bots'> & { bots: Bot[] }
 
@@ -212,7 +214,7 @@ export async function removeBot(handle: string): Promise<void> {
 }
 
 export async function changeTeam(
-  change: Partial<Pick<Team, 'rules' | 'autopilot' | 'backupModel'>>,
+  change: Partial<Pick<Team, 'rules' | 'autopilot' | 'backupModel' | 'spendLimitUsd'>>,
 ) {
   await file.update((team) => ({ ...team, ...change }))
 }

@@ -16,6 +16,7 @@ import { FirstBot } from './components/FirstBot'
 import { Gallery } from './components/Gallery'
 import { ModelSetup } from './components/ModelSetup'
 import { Room } from './components/Room'
+import { SpendLimit } from './components/SpendLimit'
 import { Tasks } from './components/Tasks'
 import { TeamList } from './components/TeamList'
 import { Welcome } from './components/Welcome'
@@ -92,7 +93,9 @@ export default function Page() {
     setInside(false)
   }
 
-  async function changeTeam(change: { rules?: string; autopilot?: boolean; backupModel?: string }) {
+  async function changeTeam(
+    change: Partial<Pick<TeamView, 'rules' | 'autopilot' | 'backupModel' | 'spendLimitUsd'>>,
+  ) {
     await api('/team', 'PATCH', change)
     await refresh()
   }
@@ -217,6 +220,11 @@ export default function Page() {
                 ? 'Posts go out without waiting for you.'
                 : 'Every post waits for your approval.'
             }
+          />
+          <SpendLimit
+            limit={team.spendLimitUsd}
+            spent={team.spentUsd}
+            onSave={(spendLimitUsd) => changeTeam({ spendLimitUsd })}
           />
           <Button
             variant="secondary"

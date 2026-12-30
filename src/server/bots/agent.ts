@@ -25,6 +25,7 @@ import { searchToolFor } from './search.js'
 import { agentSkillsOf, skillLibraryTool } from './skills.js'
 import { agents, type Bot, exampleOf, findBotBySession, readTeam, type Team } from './team.js'
 import { handOver } from './tasks.js'
+import { usageOf } from './usage.js'
 import { askTeammateTool, handOverTool, publishPostTool, rememberTool } from './tools.js'
 
 /** The name the agent is served under: `server/agents/bot.ts` is `/api/agents/bot`. */
@@ -154,11 +155,22 @@ function withNote<T>(results: T, outcomes: readonly string[]): T {
   return [...known.slice(0, -1), { ...last, content }] as T
 }
 
+/** Refuses a new turn over the owner's limit. One that waited for a yes still ends what it began. */
+async function staysUnderLimit(bot: Bot, { spendLimitUsd = 0 }: Team): Promise<void> {
+  if (spendLimitUsd === 0 || toolsOfOpenTurn(readRows(bot.sessionId)).length > 0) return
+  const { costUsd, days } = await usageOf()
+  if (costUsd < spendLimitUsd) return
+  throw new Error(
+    `The team reached your limit of $${spendLimitUsd} in ${days} days. Raise it in the team settings to go on.`,
+  )
+}
+
 async function definitionFor(bot: Bot) {
   const model = (await modelConnection.current()) ?? ''
   if (model === '') throw new Error('No model is connected. Open LoopBot to connect one.')
   approvalsOf(bot.handle).newTurn()
   const team = await readTeam()
+  await staysUnderLimit(bot, team)
   const memories = (await memoriesOf(bot.handle)).map((one) => one.text)
   const others = team.bots.filter((one) => one.handle !== bot.handle && one.profile.enabled)
   const apps = await appAccessOf(bot)

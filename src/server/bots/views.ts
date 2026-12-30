@@ -52,6 +52,8 @@ export async function teamView(): Promise<TeamView> {
     autopilot: team.autopilot,
     ...(model === undefined ? {} : { model }),
     ...(team.backupModel ? { backupModel: team.backupModel } : {}),
+    spendLimitUsd: team.spendLimitUsd ?? 0,
+    spentUsd: (await usageOf()).costUsd,
   }
 }
 

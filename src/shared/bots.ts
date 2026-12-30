@@ -181,6 +181,10 @@ export interface TeamView {
   model?: string
   /** The model that answers when the one of a bot fails. */
   backupModel?: string
+  /** The most the turns of the last 30 days may cost. 0: no limit. */
+  spendLimitUsd: number
+  /** What they cost so far, without the turns that have no price. */
+  spentUsd: number
 }
 
 /** What LoopCode does for a bot now. */
