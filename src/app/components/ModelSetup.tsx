@@ -7,10 +7,17 @@ import { useServer } from '../hooks/use-server'
 import { api } from '../lib/api'
 import { Problem } from './Problem'
 
+const NONE = 'none'
+
 /** Connects the model the bots think with: a ChatGPT plan, or a key from a provider. */
 export function ModelSetup({
+  backup,
+  onBackup,
   onReady,
 }: {
+  /** The model used when the first one fails. */
+  backup: string | undefined
+  onBackup: (model: string) => Promise<void>
   /** Called when a model answers, and by the button that leaves this screen. */
   onReady: () => Promise<void>
 }) {
@@ -20,6 +27,7 @@ export function ModelSetup({
   const plan = useSend()
   const paste = useSend()
   const pick = useSend()
+  const spare = useSend()
 
   async function saveKey(event: FormEvent) {
     event.preventDefault()
@@ -51,6 +59,25 @@ export function ModelSetup({
             />
           </p>
           <Problem>{pick.error}</Problem>
+          <p>
+            <span className="text-muted-foreground">When it fails, they use </span>
+            <ModelSelector
+              aria-label="Backup model"
+              disabled={spare.busy}
+              value={backup ?? NONE}
+              options={[
+                { id: NONE, label: 'No other model' },
+                ...view.models
+                  .filter(({ id }) => id !== view.model)
+                  .map(({ id, label, from }) => ({ id, label, vendor: from })),
+              ]}
+              onChange={(model) => void spare.run(() => onBackup(model === NONE ? '' : model))}
+            />
+          </p>
+          <p className="text-muted-foreground text-sm">
+            Pick one from another account. A plan that reached its limit stops all of its models.
+          </p>
+          <Problem>{spare.error}</Problem>
           <Button onClick={() => void onReady()} disabled={pick.busy}>
             {pick.busy ? 'Trying the model…' : 'Continue'}
           </Button>

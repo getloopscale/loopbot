@@ -51,6 +51,7 @@ export async function teamView(): Promise<TeamView> {
     rules: team.rules,
     autopilot: team.autopilot,
     ...(model === undefined ? {} : { model }),
+    ...(team.backupModel ? { backupModel: team.backupModel } : {}),
   }
 }
 

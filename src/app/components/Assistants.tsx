@@ -87,7 +87,7 @@ function Connected({
         </Button>
       </div>
       <Problem>{error}</Problem>
-      <AskSwitch asks={asks} app={name} onChange={onAsks} />
+      <AskSwitch on={asks} label={`Ask me before every use of ${name}`} onChange={onAsks} />
     </div>
   )
 }

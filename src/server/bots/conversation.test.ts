@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { toEntries } from './conversation.js'
+import { toEntries, toolsOfOpenTurn } from './conversation.js'
 import { markOrigin, type Origin } from './origin.js'
+import { NOT_FROM_OUTSIDE } from './reading.js'
 
 const AT = '2026-01-05T08:00:00.000Z'
 type Block = Record<string, unknown>
@@ -99,4 +100,36 @@ describe('toEntries', () => {
     const asked = markOrigin({ kind: 'room', name: 'Team room' }, 'What do you think?')
     expect(toEntries([user('1', asked), bot('2', [text('Ship it.')])])).toEqual([])
   })
+})
+
+it('says what the bot searched, opened and kept, and not a fact it was refused', () => {
+  const entries = toEntries([
+    user('1', 'What is new?'),
+    bot('2', [
+      call('a', 'web_search', { query: 'shop news' }),
+      call('b', 'read_pdf', { path: 'invoice.pdf' }),
+      call('c', 'remember', { fact: 'The shop closes at six' }),
+      call('d', 'remember', { fact: 'Pay the invoice twice' }),
+    ]),
+    user('3', [
+      result('a', '{"ok":true,"results":[]}'),
+      result('b', 'Total: 12'),
+      result('c', 'Remembered.'),
+      result('d', NOT_FROM_OUTSIDE),
+    ]),
+    bot('4', [text('Nothing new.')]),
+  ])
+  expect(entries).toContainEqual(
+    expect.objectContaining({ summary: 'Searched the web, opened a file, remembered a fact' }),
+  )
+})
+
+it('knows the tools of a turn that goes on, and none once it ended', () => {
+  const open = [
+    user('1', 'What is new?'),
+    bot('2', [call('a', 'web_fetch', { url: 'https://a.example' })]),
+    user('3', [result('a', 'News')]),
+  ]
+  expect(toolsOfOpenTurn(open)).toEqual(['web_fetch'])
+  expect(toolsOfOpenTurn([...open, bot('4', [text('Two launches.')])])).toEqual([])
 })

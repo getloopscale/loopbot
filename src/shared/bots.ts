@@ -81,8 +81,12 @@ export interface AppView {
   name: string
   url: string
   tools: string[]
+  /** The tools that only read, in the app's own word. */
+  reads: string[]
   /** On: every use waits for the owner. */
   asks: boolean
+  /** On: a tool of `reads` does not wait. */
+  readsFreely: boolean
   /** On: the owner has to sign in again before the bot can use it. */
   signedOut: boolean
 }
@@ -175,6 +179,8 @@ export interface TeamView {
   autopilot: boolean
   /** The model of a bot that names none. Absent: the owner connected none yet. */
   model?: string
+  /** The model that answers when the one of a bot fails. */
+  backupModel?: string
 }
 
 /** What LoopCode does for a bot now. */

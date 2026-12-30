@@ -23,9 +23,9 @@ export const POST = route()
 export const PATCH = route()
   .policy(ownerOnly)
   .params(itemParams)
-  .body(z.object({ asks: z.boolean() }))
+  .body(z.object({ asks: z.boolean(), readsFreely: z.boolean() }).partial())
   .handler(async ({ params, body }) => {
-    await setAppAsks(params.handle, params.id, body.asks)
+    await setAppAsks(params.handle, params.id, body)
     return { ok: true }
   })
   .build()

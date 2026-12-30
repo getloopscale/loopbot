@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 
@@ -79,6 +80,12 @@ export async function closeBrowser(handle: string): Promise<void> {
   screens.delete(handle)
   controlBrowser(handle, false)
   await browser?.close()
+}
+
+/** Close it for good. A later bot with the same name would find its logins in the folder. */
+export async function forgetBrowser(handle: string): Promise<void> {
+  await closeBrowser(handle)
+  await rm(join(DATA_DIR, 'browsers', handle), { recursive: true, force: true })
 }
 
 export async function closeEveryBrowser(): Promise<void> {

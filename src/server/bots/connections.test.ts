@@ -61,6 +61,7 @@ beforeEach(async () => {
           tools: offered.map((name) => ({
             name,
             description: '',
+            annotations: { readOnlyHint: name === 'search' },
             inputSchema: { type: 'object' },
           })),
         },
@@ -90,8 +91,16 @@ describe('the apps of a bot', () => {
       'mcp_my-tracker_search',
     ])
 
-    await apps.setAppAsks('quill', 'my-tracker', false)
+    await apps.setAppAsks('quill', 'my-tracker', { asks: false })
     expect((await apps.appAccessOf(await quill())).approvals).toEqual({})
+  })
+
+  it('lets a bot read without asking once the owner says so, and still asks for the rest', async () => {
+    await connect()
+    await apps.setAppAsks('quill', 'my-tracker', { readsFreely: true })
+    expect(Object.keys((await apps.appAccessOf(await quill())).approvals)).toEqual([
+      'mcp_my-tracker_create_issue',
+    ])
   })
 
   it('offers a tool the app added later only after the owner looks again', async () => {

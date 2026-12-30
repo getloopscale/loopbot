@@ -22,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A bot works out sums and comparisons in code, for example over a CSV file on a page, in an engine that reaches public pages and nothing of your machine.
 - Skills say how you want a kind of work done. The whole team shares them, each bot can do without one, and a bot can write one you teach it, after your yes.
 - Profile shows what a bot used in the last 30 days: turns, tokens and, when the model has a price, the cost, down to fractions of a cent.
+- A bot takes photos, documents and voice messages, in the app and in Telegram, WhatsApp, Slack and Discord. It reads PDF, Word, CSV and text files, and looks at pictures when its model can. Voice needs an OpenAI or OpenRouter key.
+- A bot searches the web. On a ChatGPT plan or an OpenAI key there is nothing to set up.
+- A second model can take over when the first one fails, for example when a plan reaches its limit. You choose it where you choose the model.
+- An app can be read without asking you each time, while everything that changes something still waits. You turn it on for each app.
 
 ### Changed
 
@@ -31,6 +35,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Deleting a bot also deletes its browser with every login in it, and the files you sent it.
+- A page, a file or an app can no longer make a bot remember something by itself. A bot that read something from outside says what it would like to keep, and keeps it once you agree.
+- A routine that needs your yes waits for it and goes on after it. It used to fail.
+- A bot in the team room that needs your yes answers after it, and the others go on meanwhile.
+- A bot can ask a teammate while it answers a question or a routine. Only two bots that would wait for each other are refused.
+- What a bot knows is only what the Profile shows. Short summaries of each conversation were also kept, where you could not see them.
+- A bot sees its browser's screen. The picture was turned into text on the way to the model.
 - Signing in to a new installation no longer waits, on an empty page, for the download of the bots' computer. That download now starts after the first answer.
 - An answer cut by a crash goes on as soon as the server is back. It used to wait up to a minute, and a message sent meanwhile was refused. Now that message waits its turn.
 - A bot no longer stays stuck on "working" after the server is killed in the middle of its turn and started again.
@@ -44,4 +55,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A request with a long line keeps its buttons on screen, and shows the whole line.
 - `install.sh` says LoopBot is running once it answers, where the link could open a page that was not there yet.
 - A bot you said no to tells you in plain words what it did not do.
+- A finished task no longer goes back to the bot over a fact its judge could not see, which made the bot do it again.
 - The measurements a page sends about itself, such as those of GitHub, are dropped without asking you.

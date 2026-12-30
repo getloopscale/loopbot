@@ -46,7 +46,15 @@ export function Room({ team, onBack }: { team: readonly BotRow[]; onBack: () => 
           const bot = team.find((one) => one.handle === handle)
           const from = handle === undefined ? ('person' as const) : ('bot' as const)
           const profile = bot?.profile ?? { ...FORMER, name: handle ?? '' }
-          return <Entry key={said.id} entry={{ ...said, from }} profile={profile} team={team} />
+          return (
+            <Entry
+              key={said.id}
+              handle={handle ?? ''}
+              entry={{ ...said, from }}
+              profile={profile}
+              team={team}
+            />
+          )
         })}
         {on
           .filter((one) => room?.working.includes(one.handle))

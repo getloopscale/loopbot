@@ -6,8 +6,10 @@ import {
 } from 'loopzero-agents/session'
 
 import type { ChatEntry, WorkItem } from '../../shared/bots.js'
+import { FILE_TOOLS } from '../../shared/files.js'
 import { appToolOf } from './apps.js'
 import { assistantToolOf } from './assistants.js'
+import { REMEMBERED } from './memory.js'
 import { readOrigin, SILENT } from './origin.js'
 
 type Row = Record<string, unknown>
@@ -36,11 +38,22 @@ function resultText(output: unknown): string {
 }
 
 type Did =
-  'read' | 'calculated' | 'remembered' | 'asked' | 'assistant' | 'handed' | 'published' | 'used'
+  | 'searched'
+  | 'read'
+  | 'opened'
+  | 'calculated'
+  | 'remembered'
+  | 'asked'
+  | 'assistant'
+  | 'handed'
+  | 'published'
+  | 'used'
 
 /** How many of each thing, in the owner's words. */
 const PHRASES: Record<Did, (count: number) => string> = {
   read: (count) => (count === 1 ? 'read a page' : `read ${count} pages`),
+  searched: (count) => (count === 1 ? 'searched the web' : `searched the web ${count} times`),
+  opened: (count) => (count === 1 ? 'opened a file' : `opened ${count} files`),
   calculated: (count) =>
     count === 1 ? 'worked something out' : `worked something out ${count} times`,
   remembered: (count) => (count === 1 ? 'remembered a fact' : `remembered ${count} facts`),
@@ -60,9 +73,12 @@ function workOf(part: Part): { did: Did; item: WorkItem } | undefined {
   switch (part.toolName) {
     case 'web_fetch':
       return { did: 'read', item: { id, label: said('url'), href: said('url') } }
+    case 'web_search':
+      return { did: 'searched', item: { id, label: said('query') } }
     case 'calculate':
       return { did: 'calculated', item: { id, label: 'Ran code to get the exact answer' } }
     case 'remember':
+      if (resultText(part.output) !== REMEMBERED) return undefined
       return { did: 'remembered', item: { id, label: said('fact') } }
     case 'ask_teammate':
       return { did: 'asked', item: { id, label: said('question'), detail: said('name') } }
@@ -74,6 +90,9 @@ function workOf(part: Part): { did: Did; item: WorkItem } | undefined {
       return { did: 'published', item: { id, label: said('title'), href: `/api/posts/${post}` } }
     }
     default: {
+      if (FILE_TOOLS.includes(String(part.toolName))) {
+        return { did: 'opened', item: { id, label: said('path') } }
+      }
       const assistant = assistantToolOf(String(part.toolName))
       if (assistant !== undefined) {
         return { did: 'assistant', item: { id, label: said('message'), detail: assistant } }
@@ -168,6 +187,36 @@ export function readRows(sessionId: string): readonly Row[] {
   return history.messages
 }
 
+const blocksOf = (row: Row): Row[] => {
+  const content = isRow(row.message) ? row.message.content : undefined
+  if (typeof content === 'string') return [{ type: 'text', text: content }]
+  return Array.isArray(content) ? content.filter(isRow) : []
+}
+const textOf = (row: Row) =>
+  blocksOf(row)
+    .flatMap((block) =>
+      block.type === 'text' && typeof block.text === 'string' ? [block.text] : [],
+    )
+    .join('\n\n')
+    .trim()
+const isPrompt = (row: Row) => row.type === 'user' && textOf(row) !== ''
+
+/** The last word of a turn, from the rows after its prompt. An answer that calls a tool is not it. */
+function lastWordIn(own: readonly Row[]): Row | undefined {
+  const last = own.findLast((row) => row.type === 'user' || row.type === 'assistant')
+  if (last?.type !== 'assistant') return undefined
+  return blocksOf(last).some((block) => block.type === 'tool_use') ? undefined : last
+}
+
+/** The tools called in a turn that has not ended, which goes on after a yes or a restart. */
+export function toolsOfOpenTurn(rows: readonly Row[]): string[] {
+  const own = rows.slice(rows.findLastIndex(isPrompt) + 1)
+  if (lastWordIn(own) !== undefined) return []
+  return own
+    .flatMap(blocksOf)
+    .flatMap((block) => (block.type === 'tool_use' ? [String(block.name)] : []))
+}
+
 /**
  * How far the turn named `turn` got, from what the conversation keeps of it. `decided`: the owner
  * answered a request in it, so the rest of it is a turn of the screen.
@@ -176,20 +225,6 @@ export function turnIn(
   rows: readonly Row[],
   turn: string,
 ): { state: 'absent' } | { state: 'open'; decided: boolean } | { state: 'answered'; text: string } {
-  const blocksOf = (row: Row): Row[] => {
-    const content = isRow(row.message) ? row.message.content : undefined
-    if (typeof content === 'string') return [{ type: 'text', text: content }]
-    return Array.isArray(content) ? content.filter(isRow) : []
-  }
-  const textOf = (row: Row) =>
-    blocksOf(row)
-      .flatMap((block) =>
-        block.type === 'text' && typeof block.text === 'string' ? [block.text] : [],
-      )
-      .join('\n\n')
-      .trim()
-  const isPrompt = (row: Row) => row.type === 'user' && textOf(row) !== ''
-
   const start = rows.findLastIndex(
     (row) => isPrompt(row) && readOrigin(textOf(row)).origin?.turn === turn,
   )
@@ -197,11 +232,8 @@ export function turnIn(
   const after = rows.slice(start + 1)
   const next = after.findIndex(isPrompt)
   const own = next === -1 ? after : after.slice(0, next)
-  const last = own.findLast((row) => row.type === 'user' || row.type === 'assistant')
-  // An answer that calls a tool is not the last word: the result, and what it leads to, come after.
-  const ended =
-    last?.type === 'assistant' && !blocksOf(last).some((block) => block.type === 'tool_use')
-  if (last !== undefined && ended) return { state: 'answered', text: textOf(last) }
+  const last = lastWordIn(own)
+  if (last !== undefined) return { state: 'answered', text: textOf(last) }
   return { state: 'open', decided: own.some((row) => row.subtype === 'tool_decisions') }
 }
 

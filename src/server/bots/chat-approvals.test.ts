@@ -217,3 +217,36 @@ it('answers in the chat when the owner said yes somewhere else', async () => {
   await vi.waitFor(() => expect(last().text).toBe('That is settled.'), 20_000)
   expect(last().reply_parameters).toEqual({ message_id: question })
 }, 60_000)
+
+it('ends a routine after the yes it waits for, and sends its result once', async () => {
+  await askForThePost(`
+    const routines = await import(${from('routines.ts')})
+    setInterval(async () => {
+      const [view] = await routines.routinesOf('quill')
+      if (view?.runs[0] !== undefined) console.log('RUN ' + view.runs[0].state)
+    }, 100)
+    process.on('SIGUSR2', async () => {
+      await routines.addHook('quill', 'Publish the weekly sale.')
+      const [view] = await routines.routinesOf('quill')
+      await routines.callHook(view.id, '')
+    })`)
+  const states: string[] = []
+  app?.stdout?.on('data', (part: Buffer) => {
+    for (const [, state] of part.toString().matchAll(/^RUN (\w+)$/gm)) {
+      if (states.at(-1) !== state) states.push(state!)
+    }
+  })
+  // The routine starts while an older request still waits, and stands in line for it.
+  app?.kill('SIGUSR2')
+  await vi.waitFor(() => expect(states).toEqual(['running']), 10_000)
+  writes('yes')
+  const questions = () => said.filter((one) => one.text.includes('Publish this post?'))
+  await vi.waitFor(() => expect(questions()).toHaveLength(2), 20_000)
+  const before = said.length
+  expect(states).toEqual(['running'])
+
+  writes('yes')
+  await vi.waitFor(() => expect(states).toEqual(['running', 'done']), 20_000)
+  await new Promise((later) => setTimeout(later, 1500))
+  expect(said.slice(before).filter((one) => one.text === 'That is settled.')).toHaveLength(1)
+}, 90_000)

@@ -12,7 +12,7 @@ import { z } from 'zod'
 
 import type { RoutineRun, RoutineView } from '../../shared/bots.js'
 import { inWords, toCron } from '../../shared/schedule.js'
-import { runBot, wordsOf } from './agent.js'
+import { askOnce } from './agent.js'
 import { DATA_DIR, jsonFile } from './store.js'
 import { findBot } from './team.js'
 import { tellOwner } from './channels.js'
@@ -55,7 +55,7 @@ interface Run {
 async function runRoutine(run: Run, prompt: string, signal?: AbortSignal) {
   const at = new Date().toISOString()
   await changeRuns(run.id, (known) => [{ state: 'running', at }, ...known])
-  const result = await answerOf(run, prompt, signal)
+  const result = await answerOf(run, `routine-${run.id}-${at}`, prompt, signal)
   const ended: RoutineRun = result.ok
     ? { state: 'done', at }
     : { state: 'failed', at, error: result.error }
@@ -63,14 +63,18 @@ async function runRoutine(run: Run, prompt: string, signal?: AbortSignal) {
   return result
 }
 
-async function answerOf(run: Run, prompt: string, signal?: AbortSignal): Promise<RunResult> {
+/** What the bot ends with. A run that needs the owner's yes goes on until it has an answer. */
+async function answerOf(
+  run: Run,
+  turn: string,
+  prompt: string,
+  signal: AbortSignal | undefined,
+): Promise<RunResult> {
   const bot = await findBot(run.handle)
   if (bot === undefined) return { ok: false, error: 'The bot is no longer in the team.' }
   try {
-    const turn = await runBot(bot, { kind: 'routine', name: run.instruction }, prompt, signal)
-    return turn.status === 'error'
-      ? { ok: false, error: turn.error }
-      : { ok: true, text: wordsOf(turn) }
+    const origin = { kind: 'routine' as const, name: run.instruction, turn }
+    return { ok: true, text: await askOnce(bot, origin, prompt, signal) }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) }
   }

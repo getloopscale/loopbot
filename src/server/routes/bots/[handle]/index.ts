@@ -4,9 +4,10 @@ import { z } from 'zod'
 
 import { disconnectAppsOf } from '../../../bots/apps.js'
 import { dropRequests } from '../../../bots/approvals.js'
-import { closeBrowser } from '../../../bots/browser.js'
+import { forgetBrowser } from '../../../bots/browser.js'
 import { forgetBrowserRules } from '../../../bots/browser-approvals.js'
 import { deleteConversation } from '../../../bots/conversation.js'
+import { forgetFiles } from '../../../bots/files.js'
 import { handleParam, refuse, withBot } from '../../../bots/http.js'
 import { forgetEverything } from '../../../bots/memory.js'
 import { removeRoutinesOf } from '../../../bots/routines.js'
@@ -54,10 +55,11 @@ export const DELETE = route()
       await removeRoutinesOf(bot.handle)
       await disconnectAppsOf(bot.handle)
       await disconnectAssistantsOf(bot.handle)
-      await closeBrowser(bot.handle)
+      await forgetBrowser(bot.handle)
       await forgetBrowserRules(bot.handle)
       await dropRequests(bot.sessionId)
       await forgetEverything(bot.handle)
+      await forgetFiles(bot.handle)
       await deleteConversation(bot.sessionId)
       return { ok: true }
     }),

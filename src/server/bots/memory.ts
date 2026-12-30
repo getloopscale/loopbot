@@ -16,6 +16,9 @@ export async function memoriesOf(handle: string): Promise<MemoryView[]> {
   return (await file.read())[handle] ?? []
 }
 
+/** What the tool answers once a fact is kept. Any other answer means it is not. */
+export const REMEMBERED = 'Remembered.'
+
 export async function remember(handle: string, text: string): Promise<void> {
   await file.update((all) => {
     const known = all[handle] ?? []

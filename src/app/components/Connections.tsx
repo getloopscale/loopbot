@@ -84,7 +84,7 @@ function Apps({
       <div>
         <h3 className="font-medium">Apps</h3>
         <p className="text-muted-foreground text-sm">
-          Accounts this bot can use. It asks you before every use.
+          Accounts this bot can use. It asks you before every use, until you say otherwise.
         </p>
       </div>
       <Problem>{problem}</Problem>
@@ -101,10 +101,17 @@ function Apps({
             onDisconnect={(id) => call(`${path}/apps/${id}`, 'DELETE')}
           />
           <AskSwitch
-            asks={app.asks}
-            app={app.name}
+            on={app.asks}
+            label={`Ask me before every use of ${app.name}`}
             onChange={(asks) => call(`${path}/apps/${app.id}`, 'PATCH', { asks })}
           />
+          {app.asks && app.reads.length > 0 ? (
+            <AskSwitch
+              on={app.readsFreely}
+              label={`Let it read without asking (${app.reads.length} of ${app.tools.length} tools only read, says ${app.name})`}
+              onChange={(readsFreely) => call(`${path}/apps/${app.id}`, 'PATCH', { readsFreely })}
+            />
+          ) : null}
         </div>
       ))}
       {offered.length === 0 ? null : (

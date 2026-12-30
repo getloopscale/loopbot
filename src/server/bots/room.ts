@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import type { RoomEntry, RoomView } from '../../shared/bots.js'
-import { isWorking, runBot, wordsOf } from './agent.js'
+import { askOnce, isWorking, untilWaiting } from './agent.js'
 import { SILENT } from './origin.js'
 import { jsonFile } from './store.js'
 import { type Bot, readTeam } from './team.js'
@@ -62,8 +62,14 @@ async function answerInTurn(called: readonly Bot[], bots: readonly Bot[]): Promi
   for (const bot of called) {
     const news = unreadBy(bot.handle, await file.read(), nameOf)
     const prompt = `This was said in the team room:\n\n${news}\n\nAnswer the room in a few sentences. Do not repeat a teammate. If you have nothing to add, answer only ${SILENT}.`
-    const words = wordsOf(await runBot(bot, { kind: 'room', name: 'Team room' }, prompt))
-    if (!words.includes(SILENT)) await add(words, bot.handle)
+    const origin = { kind: 'room' as const, name: 'Team room', turn: `room-${crypto.randomUUID()}` }
+    const answered = askOnce(bot, origin, prompt)
+      .catch((error: unknown) => (error instanceof Error ? error.message : String(error)))
+      .then((words) => (words.includes(SILENT) ? undefined : add(words, bot.handle)))
+    // A bot that needs the owner first answers after that, and the others do not wait for it.
+    const moving = new AbortController()
+    await Promise.race([answered, untilWaiting(bot, moving.signal).catch(() => undefined)])
+    moving.abort()
   }
 }
 

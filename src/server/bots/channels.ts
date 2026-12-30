@@ -19,12 +19,15 @@ import { toDataURL } from 'qrcode'
 import { z } from 'zod'
 
 import { type ChannelId, CHANNELS, type ChannelView } from '../../shared/channels.js'
-import { answerApproval, askOnce } from './agent.js'
+import { type AttachedFile, MAX_FILE_BYTES, withFiles } from '../../shared/files.js'
+import { answerApproval, isAwaited, askOnce } from './agent.js'
 import { approvalsOf } from './browser-approvals.js'
 import { readRows, turnOf } from './conversation.js'
+import { keepFile } from './files.js'
 import { noticeOf, pendingOf, readAnswer } from './requests.js'
 import { DATA_DIR, jsonFile } from './store.js'
 import { findBot } from './team.js'
+import { wordsIn } from './voice.js'
 
 export const channelIdSchema = z.enum(CHANNELS.map((one) => one.id))
 
@@ -132,13 +135,47 @@ export function listensTo(
 
 /** What the bot answers to its owner without a turn. */
 export async function answerTo(handle: string, event: MessageEvent): Promise<string | undefined> {
-  if (event.text.trim() === '') return 'I can only read text here.'
+  const { text, images = [], files = [], audio } = event
+  if (text.trim() === '' && images.length + files.length === 0 && audio === undefined) {
+    return 'I can read text, photos and documents here, and listen to voice messages.'
+  }
   if (event.text.trim() === '/start') return await greeting(handle)
   return undefined
 }
 
 const greeting = async (handle: string) =>
   `${(await findBot(handle))?.profile.name ?? 'Your bot'} here. What do you need?`
+
+/** What came with a message, kept for the bot, and what was said in it as text. */
+export async function readMessage(
+  handle: string,
+  { text, images = [], files = [], audio }: MessageEvent,
+): Promise<{ text: string } | { problem: string }> {
+  const kept: AttachedFile[] = []
+  for (const file of [...images, ...files]) {
+    const name = file.filename ?? 'file'
+    if ((file.size ?? 0) > MAX_FILE_BYTES) return { problem: `${name} is too large for me.` }
+    try {
+      const bytes = await file.read()
+      kept.push(await keepFile(handle, { name: file.filename, type: file.mediaType, bytes }))
+    } catch (error) {
+      console.error(error)
+      return { problem: `I could not open ${name}. Please send it again.` }
+    }
+  }
+  if (audio === undefined) return { text: withFiles(text, kept) }
+  try {
+    const words = await wordsIn({ data: await audio.read(), mediaType: audio.mediaType })
+    if (words === undefined) return { problem: CANNOT_LISTEN }
+    return { text: withFiles([text, words].join('\n').trim(), kept) }
+  } catch (error) {
+    console.error(error)
+    return { problem: 'I could not understand this voice message. Please send it again, or write.' }
+  }
+}
+
+const CANNOT_LISTEN =
+  'I cannot listen to voice messages yet. That needs an OpenAI or OpenRouter key, under Team rules, Change the model. Until then, please write to me.'
 
 /** Whoever wrote the code of the screen is the owner, and this is where to write to them. */
 async function keepOwner(
@@ -221,8 +258,8 @@ async function decide(
     return true
   }
   const turn = await answerApproval(bot, request.id, yes)
-  // A turn with a name has someone who waits for its last word. Nobody does for a routine's.
-  if (turnOf(readRows(bot.sessionId)) !== undefined) return true
+  // Whoever waits for the last word of the turn passes it on. After a restart, nobody waits for a routine's.
+  if (isAwaited(turnOf(readRows(bot.sessionId)))) return true
   if (turn.status === 'done') await reply(line, where, turn.text)
   if (turn.status === 'error') await reply(line, where, turn.error)
   return true
@@ -230,13 +267,15 @@ async function decide(
 
 /** What the owner wrote, from the moment it arrives. */
 async function hear(handle: string, id: ChannelId, line: Line, event: MessageEvent): Promise<void> {
-  const { text } = event
   const where = { channelId: event.channel.id, messageId: inboundMessageId(event) }
   const isNew = line.owner === undefined
   // The address of a chat can change, and what a routine finds goes to the last one.
   if (line.owner?.channelId !== event.channel.id) await keepOwner(handle, id, line, event)
   const known = isNew ? await greeting(handle) : await answerTo(handle, event)
   if (known !== undefined) return void (await reply(line, where, known))
+  const read = await readMessage(handle, event)
+  if ('problem' in read) return void (await reply(line, where, read.problem))
+  const { text } = read
   if (await decide(handle, id, line, { text, ...where })) return
 
   const owed = { turn: randomUUID(), text, ...where }

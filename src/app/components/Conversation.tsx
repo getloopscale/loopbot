@@ -2,6 +2,7 @@ import {
   AgentComposer,
   AgentErrorCard,
   ApprovalCard,
+  AttachmentChip,
   BotFace,
   BotMessage,
   BotStatus,
@@ -15,8 +16,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { BotRow, BotView } from '../../shared/bots'
 import { findReadyMade } from '../../shared/ready-made'
 import { useConversation } from '../hooks/use-conversation'
+import { withFiles } from '../../shared/files'
+import { useFiles } from '../hooks/use-files'
 import { api } from '../lib/api'
-import { doingIn, spokenOf } from '../lib/live'
+import { partsOf } from '../lib/files'
+import { doingIn, spokenOf, textOf } from '../lib/live'
 import { toRenderable } from '../lib/renderable'
 import { Entry } from './Entry'
 import { ScrollRegion } from './ScrollRegion'
@@ -121,13 +125,17 @@ export function Conversation({
     setDraft((now) => (now === '' ? refused : now))
   }, [problem, lastSaid])
 
+  const { waiting, problem: fileProblem, busy: uploading, add, remove, clear } = useFiles(handle)
+  const picker = useRef<HTMLInputElement>(null)
+
   function submit(text: string) {
-    const message = text.trim()
-    if (message === '') return
+    const message = withFiles(text, waiting)
+    if (message === '' || uploading) return
     atEnd.current = true
     sent.current = message
     say(message)
     setDraft('')
+    clear()
   }
 
   // The ref keeps React's second run of an effect from asking twice.
@@ -158,7 +166,7 @@ export function Conversation({
         ) : null}
         {entries.map((entry, index) => (
           <div key={entry.id} className="contents">
-            <Entry entry={entry} profile={profile} team={team} />
+            <Entry handle={handle} entry={entry} profile={profile} team={team} />
             {index === bot.examples - 1 ? (
               <p className="flex items-center gap-3 text-muted-foreground text-xs before:h-px before:flex-1 before:bg-border/60 after:h-px after:flex-1 after:bg-border/60">
                 Example. Your conversation starts here
@@ -168,7 +176,11 @@ export function Conversation({
         ))}
         {spoken.map((message) =>
           message.role === 'user' ? (
-            <ChatMessage key={message.id} className="break-words" message={toRenderable(message)} />
+            <ChatMessage
+              key={message.id}
+              className="break-words"
+              message={{ ...message, role: 'user', parts: partsOf(handle, textOf(message)) }}
+            />
           ) : (
             <BotMessage
               key={message.id}
@@ -234,6 +246,17 @@ export function Conversation({
         )}
       </ScrollRegion>
       <div className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-4 md:px-6">
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          hidden
+          onChange={({ currentTarget }) => {
+            void add([...(currentTarget.files ?? [])])
+            // So that the same file can be chosen again.
+            currentTarget.value = ''
+          }}
+        />
         {profile.enabled ? (
           <AgentComposer
             value={draft}
@@ -254,6 +277,27 @@ export function Conversation({
             menuTitles={{ '@': 'Bots' }}
             running={streaming}
             onStop={stop}
+            onAttach={() => picker.current?.click()}
+            onFiles={(files) => void add(files)}
+            {...(fileProblem === undefined ? {} : { error: fileProblem })}
+            attachmentsSlot={
+              waiting.length === 0 && !uploading ? null : (
+                <div className="flex flex-wrap items-center gap-2">
+                  {waiting.map(({ name, type }) => (
+                    <AttachmentChip
+                      key={name}
+                      attachment={{ id: name, name, type }}
+                      onRemove={remove}
+                    />
+                  ))}
+                  {uploading ? (
+                    <span role="status" className="text-muted-foreground text-sm">
+                      Adding the file…
+                    </span>
+                  ) : null}
+                </div>
+              )
+            }
           />
         ) : (
           <p className="text-center text-muted-foreground text-sm">

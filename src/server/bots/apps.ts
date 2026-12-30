@@ -28,7 +28,11 @@ const appSchema = z.object({
   account: z.string().optional(),
   /** The tools the owner saw when connecting. One the app adds later waits for a new look. */
   tools: z.array(z.string()),
+  /** Those of `tools` that only read, in the app's own word. */
+  reads: z.array(z.string()).default([]),
   asks: z.boolean(),
+  /** The owner takes the app's word, so only what changes something waits. */
+  readsFreely: z.boolean().default(false),
 })
 type App = z.infer<typeof appSchema>
 
@@ -79,7 +83,11 @@ export function appToolOf(name: string): { app: string; tool: string } | undefin
 
 const signInAgain = (name: string) => `${name} needs you to sign in again.`
 
-async function toolsAt(app: Address & Pick<App, 'id' | 'name'>): Promise<string[]> {
+const readerSchema = z.object({ annotations: z.object({ readOnlyHint: z.literal(true) }) })
+
+async function toolsAt(
+  app: Address & Pick<App, 'id' | 'name'>,
+): Promise<Pick<App, 'tools' | 'reads'>> {
   let offered: McpTool[]
   try {
     const connection = await connectMcpServer(app.id, await configOf(app))
@@ -93,9 +101,10 @@ async function toolsAt(app: Address & Pick<App, 'id' | 'name'>): Promise<string[
     const reason = error instanceof Error ? error.message : String(error)
     throw new AppError(`${app.name} did not answer: ${reason}`)
   }
-  const tools = offered.map((one) => one.name).filter((one) => callName(app.id, one) !== undefined)
-  if (tools.length === 0) throw new AppError(`${app.name} has no tool a bot can use.`)
-  return tools
+  const usable = offered.filter((one) => callName(app.id, one.name) !== undefined)
+  if (usable.length === 0) throw new AppError(`${app.name} has no tool a bot can use.`)
+  const readers = usable.filter((one) => readerSchema.safeParse(one).success)
+  return { tools: usable.map((one) => one.name), reads: readers.map((one) => one.name) }
 }
 
 /** The app could not be connected. The message is for the owner. */
@@ -115,8 +124,8 @@ export async function connectApp(
   const taken = [...mine, ...(await accountsNotAt(asked.url))]
   const app = { ...asked, id: freeHandle(asked.name.slice(0, 16), taken) }
   try {
-    const tools = await toolsAt(app)
-    await change(handle, (apps) => [...apps, { ...app, tools, asks: true }])
+    const found = await toolsAt(app)
+    await change(handle, (apps) => [...apps, { ...app, ...found, asks: true, readsFreely: false }])
     return { step: 'done' }
   } catch (error) {
     if (app.token !== '' || !(await hasSignIn(app.url))) throw error
@@ -141,23 +150,27 @@ export async function addAccountApp(
   { id, name, url }: { id: string; name: string; url: string },
 ): Promise<void> {
   const app = { id, name, url, token: '', account: id }
-  const tools = await toolsAt(app)
-  await change(handle, (apps) => [
-    ...apps.filter((one) => one.id !== id),
-    { ...app, tools, asks: apps.find((one) => one.id === id)?.asks ?? true },
-  ])
+  const found = await toolsAt(app)
+  await change(handle, (apps) => {
+    const { asks = true, readsFreely = false } = apps.find((one) => one.id === id) ?? {}
+    return [...apps.filter((one) => one.id !== id), { ...app, ...found, asks, readsFreely }]
+  })
 }
 
 /** Look at the app again, for tools that came or went. */
 export async function refreshApp(handle: string, id: string): Promise<void> {
   const app = (await readApps(handle)).find((one) => one.id === id)
   if (app === undefined) throw new AppError('This app was already disconnected.')
-  const tools = await toolsAt(app)
-  await change(handle, (apps) => apps.map((one) => (one.id === id ? { ...one, tools } : one)))
+  const found = await toolsAt(app)
+  await change(handle, (apps) => apps.map((one) => (one.id === id ? { ...one, ...found } : one)))
 }
 
-export async function setAppAsks(handle: string, id: string, asks: boolean): Promise<void> {
-  await change(handle, (apps) => apps.map((one) => (one.id === id ? { ...one, asks } : one)))
+export async function setAppAsks(
+  handle: string,
+  id: string,
+  choice: Partial<Pick<App, 'asks' | 'readsFreely'>>,
+): Promise<void> {
+  await change(handle, (apps) => apps.map((one) => (one.id === id ? { ...one, ...choice } : one)))
 }
 
 export async function disconnectApp(handle: string, id: string): Promise<void> {
@@ -205,6 +218,7 @@ export async function appAccessOf(bot: Bot) {
   }
   const questions = apps.flatMap((app) =>
     (app.asks ? app.tools : []).flatMap((tool) => {
+      if (app.readsFreely && app.reads.includes(tool)) return []
       const name = callName(app.id, tool)
       if (name === undefined) return []
       const question = `Let ${bot.profile.name} use ${tool} in ${app.name}?`

@@ -26,7 +26,8 @@ vi.mock('loopzero/server/agent', async (original) => ({
       ends.push(() => end({ status: 'done', text: `Re: ${message}` }))
     }),
 }))
-const { askOnce, botOnScreen, isWorking, runBot, screenTurnEnded } = await import('./agent.js')
+const { askOnce, askTeammate, botOnScreen, isWorking, runBot, screenTurnEnded } =
+  await import('./agent.js')
 const { addBot, findBot } = await import('./team.js')
 const { markOrigin } = await import('./origin.js')
 
@@ -104,4 +105,23 @@ it('leaves a task the owner had approved to the turn that goes on after a restar
   await screenTurnEnded(bot.sessionId)
   expect(await answer).toBe('Opened PR 7.')
   expect(started.slice(before)).toEqual([])
+})
+
+it('lets a bot ask a teammate in any turn, and never has two wait for each other', async () => {
+  const add = async (name: string) =>
+    (await findBot(await addBot({ ...STARTERS[0]!.profile, name, enabled: true })))!
+  const [ana, ben] = [await add('Ana'), await add('Ben')]
+  const before = started.length
+  // Ana is in the middle of a routine.
+  const routine = runBot(ana, { kind: 'routine', name: 'Every day' }, 'Check the shop.')
+  await vi.waitFor(() => expect(started).toHaveLength(before + 1))
+
+  const answer = askTeammate(ana, 'Ben', 'Is it open?')
+  await vi.waitFor(() => expect(started).toHaveLength(before + 2))
+  expect(await askTeammate(ben, 'Ana', 'Why do you ask?')).toContain('waits for your answer')
+
+  ends[before + 1]?.()
+  expect(await answer).toContain('Is it open?')
+  ends[before]?.()
+  await routine
 })

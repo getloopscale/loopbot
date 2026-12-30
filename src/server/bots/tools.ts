@@ -1,7 +1,7 @@
 import { tool } from 'loopzero/server/define'
 import { z } from 'zod'
 
-import { remember } from './memory.js'
+import { remember, REMEMBERED } from './memory.js'
 import { publishPost } from './posts.js'
 
 export function rememberTool(handle: string) {
@@ -12,7 +12,7 @@ export function rememberTool(handle: string) {
     .input(z.object({ fact: z.string().trim().min(3).max(300).describe('One short sentence.') }))
     .execute(async ({ fact }) => {
       await remember(handle, fact)
-      return 'Remembered.'
+      return REMEMBERED
     })
     .build()
 }

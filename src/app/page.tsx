@@ -92,7 +92,7 @@ export default function Page() {
     setInside(false)
   }
 
-  async function changeTeam(change: { rules?: string; autopilot?: boolean }) {
+  async function changeTeam(change: { rules?: string; autopilot?: boolean; backupModel?: string }) {
     await api('/team', 'PATCH', change)
     await refresh()
   }
@@ -111,6 +111,8 @@ export default function Page() {
       >
         <Metadata title="Model" description="The model your bots think with." />
         <ModelSetup
+          backup={team.backupModel}
+          onBackup={(backupModel) => changeTeam({ backupModel })}
           onReady={async () => {
             await refresh()
             setModelOpen(false)

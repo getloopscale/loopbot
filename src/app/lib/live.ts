@@ -1,5 +1,7 @@
 import type { UIMessage } from 'loopzero/client'
 
+import { FILE_TOOLS } from '../../shared/files'
+
 type Part = UIMessage['parts'][number]
 
 const isTool = ({ type }: Part) => type === 'dynamic-tool' || type.startsWith('tool-')
@@ -13,6 +15,9 @@ export function spokenOf(message: UIMessage): UIMessage {
   }
 }
 
+export const textOf = (message: UIMessage): string =>
+  message.parts.flatMap(({ type, text }) => (type === 'text' ? [String(text)] : [])).join('')
+
 /** What a tool call is, in the owner's words. */
 function wordsFor(part: Part): string {
   const name = String(part.toolName ?? part.type.replace(/^tool-/, ''))
@@ -21,6 +26,10 @@ function wordsFor(part: Part): string {
     const url = String(input.url ?? '')
     return URL.canParse(url) ? `Reading ${new URL(url).hostname}` : 'Reading a page'
   }
+  if (FILE_TOOLS.includes(name)) {
+    return typeof input.path === 'string' ? `Opening ${input.path}` : 'Opening a file'
+  }
+  if (name === 'web_search') return 'Searching the web'
   if (name === 'remember') return 'Writing it down'
   if (name === 'ask_teammate') {
     return typeof input.name === 'string' ? `Asking ${input.name}` : 'Asking a teammate'

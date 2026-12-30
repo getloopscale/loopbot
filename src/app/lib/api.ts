@@ -20,7 +20,7 @@ export async function answerRequest(id: string, approved: boolean): Promise<void
   await response.text()
 }
 
-async function reasonOf(response: Response): Promise<string> {
+export async function reasonOf(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { error?: { message?: unknown } }
     if (typeof body.error?.message === 'string') return body.error.message

@@ -54,6 +54,8 @@ const teamSchema = z.object({
   rules: z.string(),
   /** On: `publish_post` runs without asking. */
   autopilot: z.boolean(),
+  /** The model that answers when the one of a bot fails before it said or did anything. */
+  backupModel: z.string().optional(),
 })
 export type Team = Omit<z.infer<typeof teamSchema>, 'bots'> & { bots: Bot[] }
 
@@ -209,7 +211,9 @@ export async function removeBot(handle: string): Promise<void> {
   await agents.remove(handle)
 }
 
-export async function changeTeam(change: Partial<Pick<Team, 'rules' | 'autopilot'>>) {
+export async function changeTeam(
+  change: Partial<Pick<Team, 'rules' | 'autopilot' | 'backupModel'>>,
+) {
   await file.update((team) => ({ ...team, ...change }))
 }
 

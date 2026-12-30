@@ -4,25 +4,25 @@ import { useId } from 'react'
 import { useSend } from '../hooks/use-send'
 import { Problem } from './Problem'
 
-/** Whether a bot waits for the owner before it uses something. */
+/** A choice about when a bot waits for the owner. */
 export function AskSwitch({
-  app,
-  asks,
+  label,
+  on,
   onChange,
 }: {
-  app: string
-  asks: boolean
-  onChange: (asks: boolean) => Promise<void>
+  label: string
+  on: boolean
+  onChange: (on: boolean) => Promise<void>
 }) {
   const id = useId()
   const { busy, error, run } = useSend()
   return (
     <div className="relative grid gap-1 px-1 text-sm">
       <div className="flex items-center justify-between gap-4">
-        <label htmlFor={id}>Ask me before every use of {app}</label>
+        <label htmlFor={id}>{label}</label>
         <Switch
           id={id}
-          checked={asks}
+          checked={on}
           disabled={busy}
           onCheckedChange={(next) => void run(() => onChange(next))}
         />

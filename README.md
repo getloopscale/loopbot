@@ -3,7 +3,7 @@
 A team of bots that works for you, built with [LoopZero](https://getloopscale.com). Each bot has a
 job, a conversation, a memory and routines that run on a schedule. It can use your other apps and
 answer you in Telegram, WhatsApp, Slack or Discord, and it asks you before it publishes a post, uses an app or sends something from
-its browser. Bots pass tasks to each other, on a board you can see.
+its browser. Send it a photo, a document or a voice message, and it can search the web. Bots pass tasks to each other, on a board you can see.
 
 Everything is kept in files on this computer. There is no database to set up.
 
@@ -19,6 +19,7 @@ It prints a link. Open it, and that browser is yours. LoopBot then asks for two 
 
 1. **A model.** Sign in with a ChatGPT plan, or paste a key from OpenRouter, OpenAI or Anthropic. A free
    OpenRouter account works too, on its free models.
+   Connect two accounts and you can choose a second model for when the first one fails or reaches its limit.
 2. **A first bot.** Pick a job, change the first task if you want, and press Start.
 
 On a remote server, LoopBot answers only on the server itself. Reach it through `ssh -L`, as the installer
@@ -35,13 +36,13 @@ Each bot has its own, under **Connections**.
 
 - **An account**: GitHub, Linear and Notion connect with one button and their own sign-in page. Gmail needs
   a Google app of your own, once; the screen shows the steps. For any other app, give its MCP address and,
-  if it does not have a sign-in page, an access token. The bot gets the tools you see there and asks you before every use. A switch turns the question off for one app. A tool the app adds
+  if it does not have a sign-in page, an access token. The bot gets the tools you see there and asks you before every use. A switch turns the question off for one app, and another only for the tools that read. Which ones read is the word of the app. A tool the app adds
   later stays out until you press restart.
 - **A computer**: Chromium in a Docker container of its own, for sites that a plain read cannot open. You
   watch it live and take it over for a login or a captcha, and the login stays after a restart. It opens
   public sites only, never a service on your machine or network. Its image is
   downloaded when LoopBot starts. What a page is about to send, such as a form or an order, waits for your
-  yes, and you see the address and the content first. **Always allow** stops the question for that address.
+  yes, and you see the address and the content first. Of a file you see its name and not what is in it. **Always allow** stops the question for that address.
   What a page tries to send by itself is stopped and listed there. While you have the browser, nothing is
   held.
 - **Telegram, Slack and Discord**: make a bot there and paste what the service gives you. The screen links
@@ -61,6 +62,17 @@ Each bot has its own, under **Connections**.
 
 In all four chat apps, the screen then shows a code. Send it to your bot: whoever does is its owner. It answers only
 you, in direct messages, sends you what its routines find, and stays silent with anyone else.
+
+## Files, voice and the web
+
+Attach a file in the app, or send it in a chat app. A bot reads PDF, Word (`.docx`), CSV and text files up to 10 MB,
+and looks at pictures when its model can. It does not read Excel files: save the sheet as CSV. Files stay in the bot's own folder until you delete the bot.
+
+A voice message is turned into text with an OpenAI or OpenRouter key. A ChatGPT plan alone cannot do it, and the
+bot says so.
+
+Web search uses the ChatGPT plan or the OpenAI key you connected. On any other model a bot
+does not search, and still opens the pages you name.
 
 ## Code
 
@@ -109,15 +121,15 @@ and the bot is read when each turn starts, so a change you save on screen applie
 
 ## What is kept, and where
 
-| What                                                                                                | Where                                            |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| bots, rules, memories, routines, tasks, skills, requests, posts, the keys of accounts and chat apps | `.data/bots/`, or the folder in `BOTS_DATA_DIR`  |
-| what each turn used, for 30 days, without its words                                                 | `.data/bots/`                                    |
-| the pasted model key                                                                                | `.data/bots/model/`                              |
-| conversations and the ChatGPT sign-in                                                               | `~/.loopzero/`, with the other LoopZero sessions |
+| What                                                                                                                 | Where                                            |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| bots, rules, memories, files, browsers, routines, tasks, skills, requests, posts, the keys of accounts and chat apps | `.data/bots/`, or the folder in `BOTS_DATA_DIR`  |
+| what each turn used, for 30 days, without its words                                                                  | `.data/bots/`                                    |
+| the pasted model key                                                                                                 | `.data/bots/model/`                              |
+| conversations and the ChatGPT sign-in                                                                                | `~/.loopzero/`, with the other LoopZero sessions |
 
-The installer keeps all of it under `~/.loopbot`. `.data/` is out of git. Deleting a bot on screen deletes its conversation, memories, routines and
-connections. Published posts stay.
+The installer keeps all of it under `~/.loopbot`. `.data/` is out of git. Deleting a bot on screen deletes its conversation, memories, files, routines,
+connections and browser. Published posts stay.
 
 ## Limits to know about
 
@@ -133,7 +145,8 @@ connections. Published posts stay.
   gets through. A live connection (WebSocket) is refused until you allow the site.
 - **One process.** The files are not meant for several copies of the app at once.
 - **Apps connect by address.** One that runs as a command has to be added in `src/server/bots/apps.ts`.
-- **An approval is answered in the app.** In a chat app the bot says it is waiting.
+- **Reading is not held.** Opening a page sends its address to that site, without asking you. A page that tricks a bot
+  could put something the bot knows into an address.
 - **Autopilot removes the question.** With it on, `publish_post` runs without asking you.
 
 ## Work on it
