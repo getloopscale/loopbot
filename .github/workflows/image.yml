@@ -1,6 +1,7 @@
-# Publishes ghcr.io/getloopscale/loopbot, which install.sh runs. A push to main publishes `latest` and
-# the version of package.json; a version that exists is left as it is. A dispatch from another branch
-# builds and pushes nothing.
+# Publishes ghcr.io/getloopscale/loopbot. Every push to main publishes `edge`. A push that brings a new
+# version in package.json also publishes that version and moves `latest`, which install.sh runs, then
+# makes the tag and the GitHub release with the notes of CHANGELOG.md. A version that exists is left as
+# it is. A dispatch from another branch builds and pushes nothing.
 name: image
 
 on:
@@ -72,17 +73,54 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      contents: read
       packages: write
     env:
       VERSION: ${{ needs.build.outputs.version }}
+    outputs:
+      release: ${{ steps.publish.outputs.release }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish
+        id: publish
         run: |
-          tags=(--tag "$IMAGE:latest")
-          if ! docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then tags+=(--tag "$IMAGE:$VERSION"); fi
+          digest() { docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'; }
+          tags=(--tag "$IMAGE:edge")
+          if ! docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            # Without notes nothing is published, so a release never comes out empty.
+            grep -qF "## [$VERSION]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
+            tags+=(--tag "$IMAGE:$VERSION" --tag "$IMAGE:latest")
+          fi
           docker buildx imagetools create "${tags[@]}" "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"
+          # Read from the registry, so running a failed release again still makes it.
+          if [ "$(digest "$IMAGE:$VERSION")" = "$(digest "$IMAGE:edge")" ]; then echo "release=true" >> "$GITHUB_OUTPUT"; fi
+
+  release:
+    name: Tag the version and write its release
+    needs: [build, publish]
+    if: needs.publish.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then exit 0; fi
+          awk -v start="## [$VERSION]" 'index($0, start) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          # install.sh goes with the release, so the script and the image it runs are of one version.
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "LoopBot $VERSION" --notes-file "$RUNNER_TEMP/notes.md" install.sh
