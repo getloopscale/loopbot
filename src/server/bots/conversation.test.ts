@@ -147,6 +147,12 @@ describe('a routine that found nothing', () => {
     expect(toEntries([...looks, bot('4', [text('It is back.')])])).toHaveLength(2)
   })
 
+  it('says what it waited for without the word that ends it', () => {
+    const entries = toEntries([user('1', prompt), bot('2', [text('It is back.\n[DONE]')])])
+    expect(entries).toMatchObject([{ from: 'bot', text: 'It is back.' }])
+    expect(toEntries([...looks, bot('4', [text('[SILENT]\n[DONE]')])])).toEqual([])
+  })
+
   it('still shows what it did', () => {
     const entries = toEntries([
       ...looks,

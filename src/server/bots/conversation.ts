@@ -123,6 +123,9 @@ function workOf(part: Part): { did: Did; item: WorkItem } | undefined {
   }
 }
 
+/** How a routine that waited for one thing ends its last answer, which is for the scheduler. */
+const ENDS = /\[DONE\]\s*$/
+
 /** What leaves no trace, so a routine with nothing to say need not show it. */
 const LOOKED: readonly Did[] = ['searched', 'read', 'opened', 'calculated']
 
@@ -180,7 +183,8 @@ export function toEntries(rows: readonly Row[]): ChatEntry[] {
     if (origin?.kind === 'room') continue
 
     const work = parts.flatMap((part) => workOf(part) ?? [])
-    const said = text.replaceAll(SILENT, '').trim()
+    const answer = origin?.kind === 'routine' ? text.replace(ENDS, '') : text
+    const said = answer.replaceAll(SILENT, '').trim()
     // A routine that watches something would fill the conversation with every look at it.
     const isQuiet =
       origin?.kind === 'routine' &&
