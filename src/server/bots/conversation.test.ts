@@ -82,6 +82,19 @@ describe('toEntries', () => {
     })
   })
 
+  it('shows that LoopClaw did the work, and what it was asked', () => {
+    const entries = toEntries([
+      user('1', 'Ask LoopClaw for 48 times 52'),
+      bot('2', [call('a', 'ask_loopclaw', { message: 'Work out 48 times 52' })]),
+      user('3', [result('a', '2496')]),
+      bot('4', [text('2496')]),
+    ])
+    expect(entries.find((one) => one.from === 'work')).toMatchObject({
+      summary: 'Asked LoopClaw',
+      items: [{ label: 'Work out 48 times 52' }],
+    })
+  })
+
   it('leaves out what was said in the team room', () => {
     const asked = markOrigin({ kind: 'room', name: 'Team room' }, 'What do you think?')
     expect(toEntries([user('1', asked), bot('2', [text('Ship it.')])])).toEqual([])

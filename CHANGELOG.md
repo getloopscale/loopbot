@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A bot talks to its owner in WhatsApp, Slack and Discord too, next to Telegram. The screen shows a code, and whoever sends it to the bot is its owner. Anyone else gets no answer. An answer quotes the message it is for, except on Slack, which has no quotes.
 - What waits for your yes can be answered in the chat app: the bot shows the question and what it is about, and you answer yes or no. Its result comes back to the message that asked for it, also when you said yes in the app or LoopBot restarted meanwhile.
 - A bot with GitHub connected can change a repository: LoopCode does the work in a container with no network but a proxy, and opens a pull request from a branch of its own. It can go on with a pull request it opened. The conversation shows each step and lets you stop it, and work cut by a restart goes on and ends in one pull request.
-- A bot can give work to a LoopClaw you run and bring back its answer.
+- A bot can give work to a LoopClaw you run and bring back its answer. The conversation shows what it asked.
 - A bot works out sums and comparisons in code, for example over a CSV file on a page, in an engine that reaches public pages and nothing of your machine.
 - Skills say how you want a kind of work done. The whole team shares them, each bot can do without one, and a bot can write one you teach it, after your yes.
 - Profile shows what a bot used in the last 30 days: turns, tokens and, when the model has a price, the cost, down to fractions of a cent.
