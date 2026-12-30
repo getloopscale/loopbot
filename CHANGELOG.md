@@ -21,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A bot can give work to a LoopClaw you run and bring back its answer.
 - A bot works out sums and comparisons in code, for example over a CSV file on a page, in an engine that reaches public pages and nothing of your machine.
 - Skills say how you want a kind of work done. The whole team shares them, each bot can do without one, and a bot can write one you teach it, after your yes.
-- Profile shows what a bot used in the last 30 days: turns, tokens and, when the model has a price, the cost.
+- Profile shows what a bot used in the last 30 days: turns, tokens and, when the model has a price, the cost, down to fractions of a cent.
 
 ### Changed
 
