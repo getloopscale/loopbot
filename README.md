@@ -12,7 +12,7 @@ Everything is kept in files on this computer. There is no database to set up.
 On a Linux machine with [Docker](https://docs.docker.com/engine/install/):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/getloopscale/loopbot/main/install.sh | sh
+curl -fsSL https://github.com/getloopscale/loopbot/releases/latest/download/install.sh | sh
 ```
 
 It prints a link. Open it, and that browser is yours. LoopBot then asks for two things:
@@ -25,7 +25,8 @@ It prints a link. Open it, and that browser is yours. LoopBot then asks for two 
 On a remote server, LoopBot answers only on the server itself. Reach it through `ssh -L`, as the installer
 shows, or put a proxy with HTTPS in front and install with `LOOPBOT_URL` set to its address.
 
-Run the same command again to update. Your data stays in `~/.loopbot`.
+Run the same command again to update to the newest release. Your data stays in `~/.loopbot`. To run another
+version, set `LOOPBOT_IMAGE`: `ghcr.io/getloopscale/loopbot:0.2.0` is that release, and `:edge` is the last commit of `main`.
 
 LoopBot starts the bots' computers through Docker, so its container can use Docker on your machine. Whoever
 controls LoopBot controls that machine: keep the sign-in link to yourself.
@@ -143,7 +144,7 @@ team rules show the day of the last one, or why it failed. To go back to one, ru
 its name:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/getloopscale/loopbot/main/install.sh | LOOPBOT_RESTORE=2026-12-30 sh
+curl -fsSL https://github.com/getloopscale/loopbot/releases/latest/download/install.sh | LOOPBOT_RESTORE=2026-12-30 sh
 ```
 
 What was there before the restore becomes a backup too, so you can undo it. WhatsApp is not in a

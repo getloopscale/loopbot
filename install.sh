@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs LoopBot, or updates it, on a Linux machine with Docker:
 #
-#   curl -fsSL https://raw.githubusercontent.com/getloopscale/loopbot/main/install.sh | sh
+#   curl -fsSL https://github.com/getloopscale/loopbot/releases/latest/download/install.sh | sh
 #
 # LOOPBOT_HOME   where everything is kept (default: ~/.loopbot)
 # LOOPBOT_PORT   the port on this machine (default: 3000)
