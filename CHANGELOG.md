@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Signing in to a new installation no longer waits, on an empty page, for the download of the bots' computer. That download now starts after the first answer.
 - An answer cut by a crash goes on as soon as the server is back. It used to wait up to a minute, and a message sent meanwhile was refused. Now that message waits its turn.
 - A bot no longer stays stuck on "working" after the server is killed in the middle of its turn and started again.
 - A link or a block of code in an answer no longer shows its Markdown in Telegram, WhatsApp and Slack.
