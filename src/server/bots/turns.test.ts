@@ -58,6 +58,22 @@ it('is at work while the owner waits for an answer on the screen', async () => {
   expect(isWorking(handle)).toBe(false)
 })
 
+it('keeps a message sent on the screen in line until the answer before it ends', async () => {
+  const handle = await addBot({ ...STARTERS[0]!.profile, enabled: true })
+  const { sessionId } = (await findBot(handle))!
+  await botOnScreen.definitionFor({ sessionId })
+
+  let isNext = false
+  const next = botOnScreen.definitionFor({ sessionId }).then(() => (isNext = true))
+  await new Promise((done) => setTimeout(done, 300))
+  expect(isNext).toBe(false)
+
+  await screenTurnEnded(sessionId)
+  await next
+  expect(isWorking(handle)).toBe(true)
+  await screenTurnEnded(sessionId)
+})
+
 it('leaves a task the owner had approved to the turn that goes on after a restart', async () => {
   const handle = await addBot({ ...STARTERS[0]!.profile, enabled: true })
   const bot = (await findBot(handle))!

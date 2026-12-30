@@ -1,4 +1,8 @@
+import { join } from 'node:path'
+
 import { config } from 'loopzero'
+import { createFileAgentRunLeases } from 'loopzero-sdk'
+import { stateRoot } from 'loopzero-sdk/persistence'
 
 /**
  * The project has two surfaces, and one of them is the whole backend.
@@ -19,6 +23,15 @@ export default config()
   .agentsDir('src/server/agents')
   // The devtools button only exists in development. At the bottom left it stays off the conversation.
   .set({
+    agents: {
+      durableTurns: {
+        // One server uses the data folder, so a turn it was killed in goes on as soon as it is back.
+        leases: (agent) =>
+          createFileAgentRunLeases(join(stateRoot(process.cwd()), 'agent-runs', agent), {
+            singleProcess: true,
+          }),
+      },
+    },
     devtools: { position: 'bottom-left' },
     // Vite prepares these before the first page opens. Finding them later would reload that page.
     viteOptimizeDeps: [

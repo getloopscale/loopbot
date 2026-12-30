@@ -210,10 +210,16 @@ async function botOf(sessionId: string | undefined): Promise<Bot> {
  */
 const botAgent = defineAgentSource(async ({ sessionId }) => definitionFor(await botOf(sessionId)))
 
+/** How long a message of the screen waits for the answer before it. */
+const IN_LINE_MS = 2 * 60_000
+
 /** The same agent for the screen, whose turn waits for the one a routine or a chat app has open. */
 export const botOnScreen = defineAgentSource(async ({ sessionId }) => {
   const { handle } = await botOf(sessionId)
   await queues.get(handle)
+  // Such as the turn a restart picked up again. The server refuses a second one next to it.
+  const givesUpAt = Date.now() + IN_LINE_MS
+  while (onScreen.has(handle) && Date.now() < givesUpAt) await sleep(LOOK_MS)
   onScreen.add(handle)
   try {
     return await definitionFor(await botOf(sessionId))
