@@ -174,15 +174,13 @@ it('does nothing after a no', async () => {
 it('goes on with a failed run from the step that failed', async () => {
   const [failed, ended] = await start<FlowRun[]>(`
     await team.addBot(${scout})
-    const steps = ${JSON.stringify([ask('first'), { ...ask('end'), bot: 'scout' }])}
+    const other = { ...${scout}, name: 'Quill' }
+    await team.addBot({ ...other, enabled: false })
+    const steps = ${JSON.stringify([ask('first'), { ...ask('end'), bot: 'quill' }])}
     const flow = await flows.addFlow({ name: 'Watch', trigger: { kind: 'hand' }, steps })
-    const scoutBot = await team.findBot('scout')
-    const turn = (enabled) => team.saveProfile('scout', { ...scoutBot.profile, enabled })
     const id = await flows.startFlow(flow)
-    while ((await flows.flowView(flow)).runs[0].marks.first?.state !== 'done') await later(5)
-    await turn(false)
     const failed = await until('failed', 'done')
-    await turn(true)
+    await team.saveProfile('quill', { ...other, enabled: true })
     if (failed.state === 'failed') await flows.retryRun(id)
     say([failed, await until('done')])`)
   expect([failed?.state, ended?.state]).toEqual(['failed', 'done'])
