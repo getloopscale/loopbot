@@ -200,8 +200,8 @@ importers:
         specifier: ^0.18.15
         version: 0.18.15
       loopzero:
-        specifier: ^0.24.1
-        version: 0.24.1(49e9758c7f24401b3281f08984118539)
+        specifier: ^0.24.3
+        version: 0.24.3(49e9758c7f24401b3281f08984118539)
       loopzero-agent-store:
         specifier: ^0.2.0
         version: 0.2.0(loopzero-agents@0.21.5(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(mammoth@1.13.1)(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(unpdf@2.2.3)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7))(zod@4.6.7)
@@ -213,7 +213,7 @@ importers:
         version: 0.4.0(loopzero-agents@0.21.5(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(mammoth@1.13.1)(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(unpdf@2.2.3)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7))
       loopzero-connect:
         specifier: ^0.3.0
-        version: 0.3.0(loopzero@0.24.1(49e9758c7f24401b3281f08984118539))
+        version: 0.3.0(loopzero@0.24.3(49e9758c7f24401b3281f08984118539))
       loopzero-gateway:
         specifier: ^0.7.2
         version: 0.7.2(loopzero-sdk@0.27.8(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))
@@ -237,7 +237,7 @@ importers:
         version: 0.11.0(dde8bb4a69895105137e6163dbbe2fa5)
       loopzero-plugin-canvas:
         specifier: ^0.5.0
-        version: 0.5.0(bc3bf2d34366c95cf920fe1c26989d63)
+        version: 0.5.0(b7db0237bed51f6ded591c836dcde852)
       loopzero-presenter:
         specifier: ^0.3.0
         version: 0.3.0(loopzero-sdk@0.27.8(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))(zod@4.6.7)
@@ -3398,8 +3398,8 @@ packages:
       yaml:
         optional: true
 
-  loopzero@0.24.1:
-    resolution: {integrity: sha512-9GqKFWGPX1+jqXaCAFExZe6FU7sjJGpVLmEcPcW6YeMOq3jYeH6Ga2300dkpCXtl8sb5D5YUMFw8ct6RXDlUxw==}
+  loopzero@0.24.3:
+    resolution: {integrity: sha512-BN7mRG+Qr17XIwKk7Wuz3mPBIX0HMIJIAA1Oy3Wt8a9FLa9dNQjKmaNzGI8hJasC3bjvLSOJhsyEQdXj2UOXPw==}
     engines: {node: '>=22.19.0'}
     hasBin: true
     peerDependencies:
@@ -7333,9 +7333,9 @@ snapshots:
     dependencies:
       loopzero-agents: 0.21.5(@jitl/quickjs-wasmfile-release-sync@0.32.0)(@mozilla/readability@0.6.0)(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(express@5.3.0(supports-color@7.2.0))(linkedom@0.18.15)(loopzero-http@0.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(reflect-metadata@0.2.2)(zod@4.6.7))(mammoth@1.13.1)(quickjs-emscripten-core@0.32.0)(react@19.3.1)(turndown@7.2.5)(unpdf@2.2.3)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)(zod@4.6.7)
 
-  loopzero-connect@0.3.0(loopzero@0.24.1(49e9758c7f24401b3281f08984118539)):
+  loopzero-connect@0.3.0(loopzero@0.24.3(49e9758c7f24401b3281f08984118539)):
     dependencies:
-      loopzero: 0.24.1(49e9758c7f24401b3281f08984118539)
+      loopzero: 0.24.3(49e9758c7f24401b3281f08984118539)
 
   loopzero-gateway-agent@0.7.0(loopzero-gateway@0.7.2(loopzero-sdk@0.27.8(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)))(loopzero-presenter@0.3.0(loopzero-sdk@0.27.8(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4))(zod@4.6.7))(loopzero-sdk@0.27.8(@opentelemetry/api@1.9.1)(@types/ws@8.18.2)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(jsdom@25.0.1(supports-color@7.2.0))(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(ws@8.23.4)):
     dependencies:
@@ -7390,12 +7390,12 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  loopzero-plugin-canvas@0.5.0(bc3bf2d34366c95cf920fe1c26989d63):
+  loopzero-plugin-canvas@0.5.0(b7db0237bed51f6ded591c836dcde852):
     dependencies:
       hast-util-sanitize: 5.0.2
       hast-util-to-jsx-runtime: 2.3.7(supports-color@7.2.0)
       isomorphic-dompurify: 3.19.0
-      loopzero: 0.24.1(49e9758c7f24401b3281f08984118539)
+      loopzero: 0.24.3(49e9758c7f24401b3281f08984118539)
       loopzero-ui: 0.24.1(@tailwindcss/vite@4.3.5(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(hast-util-sanitize@5.0.2)(hast-util-to-jsx-runtime@2.3.7(supports-color@7.2.0))(mdast-util-from-markdown@2.1.0(supports-color@7.2.0))(mdast-util-gfm@3.1.0(supports-color@7.2.0))(mdast-util-to-hast@13.2.2)(micromark-extension-gfm@3.0.0)(perfect-freehand@1.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(roughjs@4.6.6)(shiki@4.8.2)(tailwindcss@4.3.5)(typescript@5.9.3)(unist-util-visit-parents@6.1.0)(unist-util-visit@5.2.0)(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)(yaml@2.9.0))(yaml@2.9.0)
       mdast-util-from-markdown: 2.1.0(supports-color@7.2.0)
       mdast-util-gfm: 3.1.0(supports-color@7.2.0)
@@ -7494,7 +7494,7 @@ snapshots:
       - '@types/react-dom'
       - typescript
 
-  loopzero@0.24.1(49e9758c7f24401b3281f08984118539):
+  loopzero@0.24.3(49e9758c7f24401b3281f08984118539):
     dependencies:
       '@modelcontextprotocol/server': 2.6.0
       busboy: 1.6.0

@@ -4,6 +4,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-31
+
+### Fixed
+
+- A bot asked to change a repository goes on until its pull request is open. LoopCode could stop after saying it was about to open it, and the bot began again from nothing and asked for another yes. In our trial with one small model, 6 of 8 jobs stopped that way, and all 8 end in a pull request now.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added
