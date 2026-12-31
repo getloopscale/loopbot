@@ -4,6 +4,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
 ### Added
 
 - A menu leads to every place of the app: bots, tasks, schedule, files, usage, gallery and settings, each with its name. On a phone it is a bar along the bottom.
@@ -24,6 +26,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Hours are written on 24 hours everywhere, as the routines already wrote theirs.
+
+### Fixed
+
+- A bot asked to watch something until it happens keeps looking. It could choose a time that comes only once, look at that time, and stop without a word: in our trial, 4 of 8 watches ended that way.
+- What a bot said in the first 30 seconds after a crash is in its conversation. It was answered but not written when the crash came in the middle of a write.
 
 ## [0.2.1] - 2026-12-31
 
