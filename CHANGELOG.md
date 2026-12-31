@@ -4,6 +4,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
 ### Changed
 
 - A bot adds up the tables its browser showed, also behind a sign-in, in code that gets the rows from the page. It used to copy the numbers by hand and lose rows: in our trial with a table of three pages, 8 of 10 answers were wrong while it could still copy, and 1 of 25 since.

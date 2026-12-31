@@ -26,7 +26,7 @@ On a remote server, LoopBot answers only on the server itself. Reach it through 
 shows, or put a proxy with HTTPS in front and install with `LOOPBOT_URL` set to its address.
 
 Run the same command again to update to the newest release. Your data stays in `~/.loopbot`. To run another
-version, set `LOOPBOT_IMAGE`: `ghcr.io/getloopscale/loopbot:0.2.0` is that release, and `:edge` is the last commit of `main`.
+version, set `LOOPBOT_IMAGE`: `ghcr.io/getloopscale/loopbot:0.2.1` is that release, and `:edge` is the last commit of `main`.
 
 LoopBot starts the bots' computers through Docker, so its container can use Docker on your machine. Whoever
 controls LoopBot controls that machine: keep the sign-in link to yourself.
