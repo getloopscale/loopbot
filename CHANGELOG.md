@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - What a restore set aside is deleted after a week, as the daily backups are. It stayed on the disk for good, sign-ins included (#1).
+- A bot no longer asks before Cloudflare's own measurements leave a page. Every order on such a site began with a question about telemetry. They are stopped and listed with what pages tried by themselves.
 
 ## [0.2.0] - 2026-12-30
 
