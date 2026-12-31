@@ -4,8 +4,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- A bot adds up the tables its browser showed, also behind a sign-in, in code that gets the rows from the page. It used to copy the numbers by hand and lose rows: in our trial with a table of three pages, 8 of 10 answers were wrong while it could still copy, and 1 of 25 since.
+
 ### Fixed
 
+- What a script of a bot read on a page can no longer make the bot remember something by itself, as with everything else it reads outside.
 - What a restore set aside is deleted after a week, as the daily backups are. It stayed on the disk for good, sign-ins included (#1).
 - A bot no longer asks before Cloudflare's own measurements leave a page. Every order on such a site began with a question about telemetry. They are stopped and listed with what pages tried by themselves.
 

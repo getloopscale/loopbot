@@ -12,7 +12,7 @@ import { assistantToolOf } from './assistants.js'
 import { REMEMBERED } from './memory.js'
 import { readOrigin, SILENT } from './origin.js'
 
-type Row = Record<string, unknown>
+export type Row = Record<string, unknown>
 type Part = { type: string; [key: string]: unknown }
 
 const isRow = (value: unknown): value is Row => typeof value === 'object' && value !== null
@@ -255,6 +255,30 @@ export function toolsOfOpenTurn(rows: readonly Row[]): string[] {
   return own
     .flatMap(blocksOf)
     .flatMap((block) => (block.type === 'tool_use' ? [String(block.name)] : []))
+}
+
+/** The text of what a tool answered. */
+export const wordsIn = (content: unknown): string => {
+  if (typeof content === 'string') return content
+  const blocks = Array.isArray(content) ? content.filter(isRow) : []
+  return blocks.flatMap((one) => (typeof one.text === 'string' ? [one.text] : [])).join('\n')
+}
+
+/** What the tools that `picks` names answered, in the last turn that has such an answer. */
+export function latestAnswersOf(rows: readonly Row[], picks: (tool: string) => boolean): string[] {
+  let latest: string[] = []
+  let own: string[] = []
+  const picked = new Set<unknown>()
+  for (const row of rows) {
+    if (isPrompt(row)) own = []
+    for (const block of blocksOf(row)) {
+      if (block.type === 'tool_use' && picks(String(block.name))) picked.add(block.id)
+      if (block.type !== 'tool_result' || !picked.has(block.tool_use_id)) continue
+      own.push(wordsIn(block.content))
+      latest = own
+    }
+  }
+  return latest
 }
 
 /**

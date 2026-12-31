@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { calculateTool } from './calculate.js'
 
 const run = async (code: string): Promise<unknown> =>
-  JSON.parse(String(await calculateTool.handler({ code })))
+  JSON.parse(String(await calculateTool(() => []).handler({ code })))
 
 it('answers with what the code returns', async () => {
   const code = `const rows = [[1, 10], [1, 10], [2, 20]]

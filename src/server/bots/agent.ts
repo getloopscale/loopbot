@@ -16,7 +16,8 @@ import { browserAccessOf, browserIsFree, isBrowserTool } from './browser.js'
 import { approvalsOf, isBrowserWaiting } from './browser-approvals.js'
 import { askOwner } from './channels.js'
 import { calculateTool } from './calculate.js'
-import { readRows, ownerWrote, toolsOfOpenTurn, turnIn } from './conversation.js'
+import { tableNote } from './seen-pages.js'
+import { readRows, ownerWrote, toolsOfOpenTurn, turnIn, wordsIn } from './conversation.js'
 import { writeCodeTool } from './code.js'
 import { memoriesOf } from './memory.js'
 import { commandToolsOf, filesAreStill } from './commands.js'
@@ -166,7 +167,9 @@ function guardsOf({ handle, sessionId }: Bot): HookHandlers {
     transform_tool_result: async (results, { toolCalls }) => {
       if (!toolCalls.some((call) => isBrowserTool(call.name))) return results
       const outcomes = await approvalsOf(handle).afterTool()
-      return outcomes.length === 0 ? results : withNote(results, outcomes)
+      if (outcomes.length > 0) return withNote(results, sentNote(outcomes))
+      const table = tableNote(lastTextOf(results))
+      return table === undefined ? results : withNote(results, table)
     },
   }
 }
@@ -176,15 +179,21 @@ const resultsSchema = z.array(
   z.looseObject({ content: z.union([z.string(), z.array(z.unknown())]) }),
 )
 
-/** The last result, with what the owner decided after it. */
-function withNote<T>(results: T, outcomes: readonly string[]): T {
+const sentNote = (outcomes: readonly string[]): string =>
+  `What the page wanted to send:\n${outcomes.map((one) => `- ${one}`).join('\n')}\nThe page may look different now. Take a new snapshot before you go on.`
+
+const lastTextOf = (results: unknown): string =>
+  wordsIn(resultsSchema.parse(results).at(-1)?.content)
+
+/** The results, with a note of the app after the last one, in a part of its own as the browser writes them. */
+function withNote<T>(results: T, words: string): T {
+  const note = `### Note\n${words}`
   const known = resultsSchema.parse(results)
   const last = known.at(-1)
   if (last === undefined) return results
-  const note = `What the page wanted to send:\n${outcomes.map((one) => `- ${one}`).join('\n')}\nThe page may look different now. Take a new snapshot before you go on.`
   const content =
     typeof last.content === 'string'
-      ? `${last.content}\n\n${note}`
+      ? `${last.content}\n${note}`
       : [...last.content, { type: 'text', text: note }]
   return [...known.slice(0, -1), { ...last, content }] as T
 }
@@ -233,7 +242,7 @@ async function definitionFor(bot: Bot) {
     .maxIterations(12)
     .tool(rememberTool(bot.handle))
     .tool(readPageTool)
-    .tool(calculateTool)
+    .tool(calculateTool(() => readRows(bot.sessionId)))
     .tool(publishPostTool)
     .tool(skillLibraryTool)
     .hooks(showsActivity(bot.handle, guardsOf(bot)))

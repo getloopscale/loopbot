@@ -16,7 +16,14 @@ export const actsWhenRead = (url: unknown): boolean =>
   URL.canParse(url) &&
   mayChangeSomething({ ...PLAIN_READ, url, pageUrl: url })
 
-const OUTSIDE = new Set(['web_fetch', 'web_search', 'ask_teammate', 'run_command', ...FILE_TOOLS])
+const OUTSIDE = new Set([
+  'web_fetch',
+  'web_search',
+  'calculate',
+  'ask_teammate',
+  'run_command',
+  ...FILE_TOOLS,
+])
 
 /** Whether someone other than the owner may have written what this tool answers. */
 export const bringsOutsideWords = (tool: string): boolean =>
