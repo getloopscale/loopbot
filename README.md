@@ -102,8 +102,22 @@ A skill says how you want a kind of work done, such as the way you sign a messag
 A routine can also start from outside. Choose the link when you add one, and any program that sends a
 `POST` to it starts the bot, which reads what was sent.
 
-To run one bot on another model, write it under **Profile** as `provider/model`, such as
+To run one bot on another model, choose it beside the message box, or write it under **Profile** as `provider/model`, such as
 `openrouter/openai/gpt-4o-mini`. The provider has to be connected.
+
+## Flows
+
+A flow joins steps into work that repeats. The steps ask a bot, decide yes or no, wait for your OK, wait some time, or
+send you the result through the chat apps of a bot. It starts when you run it, by the clock, or when a program sends a
+`POST` to its link. Each step gets what the one before gave.
+
+Your OK for a flow is given in LoopBot. The chat apps only tell you that it waits.
+
+## Apps and cards
+
+Ask a bot for an app and it builds a page you open under **Studio**. The page runs in a closed frame: it cannot read
+LoopBot, your sign-in or other sites, and it keeps its own data on your server. Ask for a card and it goes to the
+**Dashboard**.
 
 ## Where things are
 
@@ -120,6 +134,8 @@ To run one bot on another model, write it under **Profile** as `provider/model`,
 | the apps, the browser, the chat apps, the room | `apps.ts`, `browser.ts`, `channels.ts` and `room.ts`, beside it |
 | the model and the image of a coding job        | `src/server/bots/code.ts`                                       |
 | the accounts offered by name                   | `src/shared/ready-accounts.ts`                                  |
+| the steps of a flow                            | `src/server/bots/flows.ts` and `src/shared/flows.ts`            |
+| the apps and cards the bots make               | `src/server/bots/works.ts`                                      |
 | the screen                                     | `src/app/`                                                      |
 
 One agent serves the whole team, at `POST /api/agents/bot`. The conversation says which bot answers,
@@ -127,12 +143,12 @@ and the bot is read when each turn starts, so a change you save on screen applie
 
 ## What is kept, and where
 
-| What                                                                                                                 | Where                                            |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| bots, rules, memories, files, browsers, routines, tasks, skills, requests, posts, the keys of accounts and chat apps | `.data/bots/`, or the folder in `BOTS_DATA_DIR`  |
-| what each turn used, for 30 days, without its words                                                                  | `.data/bots/`                                    |
-| the pasted model key                                                                                                 | `.data/bots/model/`                              |
-| conversations and the ChatGPT sign-in                                                                                | `~/.loopzero/`, with the other LoopZero sessions |
+| What                                                                                                                              | Where                                            |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| bots, rules, memories, files, browsers, routines, flows, apps, tasks, skills, requests, posts, the keys of accounts and chat apps | `.data/bots/`, or the folder in `BOTS_DATA_DIR`  |
+| what each turn used, for 30 days, without its words                                                                               | `.data/bots/`                                    |
+| the pasted model key                                                                                                              | `.data/bots/model/`                              |
+| conversations and the ChatGPT sign-in                                                                                             | `~/.loopzero/`, with the other LoopZero sessions |
 
 The installer keeps all of it under `~/.loopbot`. `.data/` is out of git. Deleting a bot on screen deletes its conversation, memories, files, routines,
 connections and browser. Published posts stay.
@@ -166,6 +182,8 @@ machine to survive the loss of this one.
 - **What the browser gate cannot see.** It holds every `POST`, `PUT`, `PATCH` and `DELETE`, and a `GET` whose
   address names an action, such as `/items/3/delete`. A site that acts on a plain address, such as `/go?id=3`,
   gets through. A live connection (WebSocket) is refused until you allow the site.
+- **An app from the Studio has no public link.** Only you can open it. Its frame removes WebRTC from the page, which
+  the browser itself has no rule to block, so do not put secrets in an app you did not ask for.
 - **One process.** The files are not meant for several copies of the app at once.
 - **Apps connect by address.** One that runs as a command has to be added in `src/server/bots/apps.ts`.
 - **Reading is not held.** Opening a page sends its address to that site, without asking you. A page that tricks a bot

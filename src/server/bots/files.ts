@@ -1,5 +1,5 @@
 import { constants } from 'node:fs'
-import { mkdir, open, readdir, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, open, readdir, rm, writeFile } from 'node:fs/promises'
 import { join, parse } from 'node:path'
 
 import { resolveModelCapabilities } from 'loopzero-sdk/models'
@@ -7,6 +7,7 @@ import { createReadFileTool, createViewImageTool } from 'loopzero-sdk-tools'
 import { createExtractDocumentTool } from 'loopzero-sdk-tools/extract-document'
 import { createReadPdfTool } from 'loopzero-sdk-tools/read-pdf'
 
+import type { FileView } from '../../shared/bots.js'
 import { type AttachedFile, MAX_FILE_BYTES } from '../../shared/files.js'
 import { DATA_DIR } from './store.js'
 
@@ -54,6 +55,24 @@ async function namesOf(handle: string): Promise<string[]> {
     if (error.code === 'ENOENT') return []
     throw error
   })
+}
+
+/** The files the owner can open, the newest first. A link or a folder a command made is not one. */
+export async function filesOf(handle: string): Promise<FileView[]> {
+  const found = await Promise.all(
+    (await namesOf(handle)).map(async (name) => {
+      const file = await lstat(join(folderOf(handle), name)).catch(
+        (error: NodeJS.ErrnoException) => {
+          // The bot deleted it between the two looks.
+          if (error.code === 'ENOENT') return undefined
+          throw error
+        },
+      )
+      if (file?.isFile() !== true || file.size > MAX_FILE_BYTES) return []
+      return [{ handle, name, bytes: file.size, changedAt: file.mtime.toISOString() }]
+    }),
+  )
+  return found.flat().sort((a, b) => b.changedAt.localeCompare(a.changedAt))
 }
 
 /** The bytes of a file, or `undefined` when the bot has none with that name. */

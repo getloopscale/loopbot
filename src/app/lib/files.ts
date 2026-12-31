@@ -3,6 +3,10 @@ import type { UIMessagePart } from 'loopzero-ui'
 import { type AttachedFile, splitFiles } from '../../shared/files'
 import { reasonOf } from './api'
 
+/** Where the owner opens a file of a bot. */
+export const addressOf = (handle: string, name: string): string =>
+  `/api/bots/${handle}/files/${encodeURIComponent(name)}`
+
 /** What the owner said, with a part for each file that came with it. */
 export function partsOf(handle: string, message: string): UIMessagePart[] {
   const { text, files } = splitFiles(message)
@@ -12,7 +16,7 @@ export function partsOf(handle: string, message: string): UIMessagePart[] {
       // Next to its name, `docx` says more than the full type of a Word file.
       mediaType: type.startsWith('image/') ? type : (name.split('.').at(-1) ?? type),
       filename: name,
-      url: `/api/bots/${handle}/files/${encodeURIComponent(name)}`,
+      url: addressOf(handle, name),
     })),
     ...(text === '' ? [] : [{ type: 'text' as const, text }]),
   ]

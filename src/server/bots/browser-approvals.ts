@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 import {
   type BrowserApprovalRules,
@@ -47,9 +48,46 @@ const gates = createTeamRuntime({
 /** On `globalThis` for the reason the scheduler is: see `routines.ts`. */
 const SLOT = Symbol.for('app.bots.browser-approvals')
 const shared = globalThis as {
-  [SLOT]?: { approvals: Map<string, BrowserApprovals>; driven: Set<string> }
+  [SLOT]?: {
+    approvals: Map<string, BrowserApprovals>
+    driven: Set<string>
+    /** The conversation whose turn uses the browser of each bot, or was the last to. */
+    holders: Map<string, string>
+  }
 }
-const open = () => (shared[SLOT] ??= { approvals: new Map(), driven: new Set() })
+const open = () =>
+  (shared[SLOT] ??= { approvals: new Map(), driven: new Set(), holders: new Map() })
+
+/** How often a turn that waits for the browser looks again. */
+const LOOK_MS = 1000
+
+/** The conversation the browser of a bot is in. */
+export const browserHolder = (handle: string): string | undefined => open().holders.get(handle)
+
+/**
+ * A bot has one browser and may answer in several conversations. The first turn that uses it keeps
+ * it until that turn ends. Call this once in a turn, before its first use: it also begins the turn
+ * for the approvals, which forgets what the owner refused in the one before. `false`: another
+ * conversation still has it.
+ */
+export async function takeBrowser(
+  { handle, sessionId }: { handle: string; sessionId: string },
+  { isBusy, waitMs }: { isBusy: (sessionId: string) => boolean; waitMs: number },
+): Promise<boolean> {
+  const { holders } = open()
+  const givesUpAt = Date.now() + waitMs
+  for (;;) {
+    const holder = holders.get(handle)
+    // Nothing is awaited between this look and the taking, so two turns never both get it.
+    if (holder === undefined || holder === sessionId || !isBusy(holder)) {
+      holders.set(handle, sessionId)
+      approvalsOf(handle).newTurn()
+      return true
+    }
+    if (Date.now() >= givesUpAt) return false
+    await sleep(LOOK_MS)
+  }
+}
 
 export function approvalsOf(handle: string): BrowserApprovals {
   const { approvals, driven } = open()
@@ -88,6 +126,10 @@ export function ownerDrives(handle: string, drives: boolean): void {
 export const isBrowserWaiting = (handle: string): boolean =>
   approvalsOf(handle).requests().length > 0
 
+/** Whether what the browser of a bot waits for came from this conversation. */
+export const isBrowserIn = ({ handle, sessionId }: { handle: string; sessionId: string }) =>
+  (browserHolder(handle) ?? sessionId) === sessionId
+
 /** Text of a page, shown as text: as Markdown it could draw a request that looks like another. */
 function asText(text: string): string {
   const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map(([ticks]) => ticks.length))
@@ -110,6 +152,7 @@ export function browserRequestsOf(handle: string): PendingRequest[] {
 export async function forgetBrowserRules(handle: string): Promise<void> {
   await file.update(({ [handle]: _gone, ...rest }) => rest)
   open().approvals.delete(handle)
+  open().holders.delete(handle)
 }
 
 export async function browserRulesOf(handle: string): Promise<BrowserRules> {

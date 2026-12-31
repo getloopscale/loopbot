@@ -1,6 +1,6 @@
 /*
  * Styles that belong to this app. The component library's stylesheet is imported before this file
- * in `layout.tsx`, so a rule here wins over it. Add your own below.
+ * by `globals.css`, so a rule here wins over it. Add your own below.
  */
 
 /*

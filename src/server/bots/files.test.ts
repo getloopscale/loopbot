@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+} from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -12,7 +20,8 @@ import { splitFiles, withFiles } from '../../shared/files.js'
 const root = mkdtempSync(join(tmpdir(), 'files-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 vi.stubEnv('BOTS_DATA_DIR', root)
-const { fileToolsOf, forgetFiles, keepFile, readKept } = await import('./files.js')
+const { fileToolsOf, filesOf, folderOf, forgetFiles, keepFile, readKept } =
+  await import('./files.js')
 const { readMessage } = await import('./channels.js')
 
 const bytes = (text: string) => new TextEncoder().encode(text)
@@ -33,6 +42,20 @@ it('keeps two files with the same name apart', async () => {
   })
   expect([first.name, second.name]).toEqual(['plan.txt', 'plan-2.txt'])
   expect(await readKept('scout', 'plan.txt')).toEqual(Buffer.from('a'))
+})
+
+it('lists the files the owner can open, the newest first, and no link or folder', async () => {
+  await keepFile('scout', { name: 'old.txt', type: 'text/plain', bytes: bytes('abc') })
+  await keepFile('scout', { name: 'new.txt', type: 'text/plain', bytes: bytes('a') })
+  utimesSync(join(folderOf('scout'), 'old.txt'), 1000, 1000)
+  symlinkSync('/etc/hostname', join(folderOf('scout'), 'link.txt'))
+  mkdirSync(join(folderOf('scout'), 'folder'))
+
+  expect(await filesOf('scout')).toMatchObject([
+    { handle: 'scout', name: 'new.txt', bytes: 1 },
+    { handle: 'scout', name: 'old.txt', bytes: 3, changedAt: '1970-01-01T00:16:40.000Z' },
+  ])
+  expect(await filesOf('nobody')).toEqual([])
 })
 
 it('gives a file no name that leads out of the folder or breaks the message', async () => {

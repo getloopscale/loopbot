@@ -6,6 +6,7 @@ import { api } from '../lib/api'
 import { shortTime } from '../lib/time'
 import { ScrollRegion } from './ScrollRegion'
 import { Skills } from './Skills'
+import { jobOf } from './TeamList'
 import { Usage } from './Usage'
 import { Versions } from './Versions'
 
@@ -26,6 +27,9 @@ export function Profile({
 }) {
   const [ownModel, setOwnModel] = useState(row.profile.model ?? '')
   useEffect(() => setOwnModel(row.profile.model ?? ''), [row.version, row.profile.model])
+  const [title, setTitle] = useState(jobOf(row))
+  // Another version may have another job.
+  useEffect(() => setTitle(jobOf(row)), [row.version])
   const path = `/bots/${bot.handle}`
   const call = async (target: string, method: string, body?: unknown) => {
     await api(target, method, body)
@@ -38,9 +42,26 @@ export function Profile({
         key={row.version}
         defaultValue={row.profile}
         onSave={(profile) =>
-          call(path, 'PUT', { ...profile, model: ownModel, basedOn: row.version })
+          call(path, 'PUT', {
+            ...profile,
+            model: ownModel,
+            jobTitle: title.trim(),
+            basedOn: row.version,
+          })
         }
       >
+        <FormField>
+          <FormField.Label>Job title</FormField.Label>
+          <FormField.Control>
+            <Input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Research"
+              maxLength={30}
+            />
+          </FormField.Control>
+          <FormField.Hint>A word or two beside its name in the list.</FormField.Hint>
+        </FormField>
         <FormField>
           <FormField.Label>Model</FormField.Label>
           <FormField.Control>

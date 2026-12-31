@@ -8,15 +8,17 @@ import {
   type Scheduler,
 } from 'loopzero-agents/tools'
 import { frameUntrusted } from 'loopzero-gateway-agent'
-import type { CustomTool } from 'loopzero-sdk'
+import { Cron, type CustomTool } from 'loopzero-sdk'
 import type { BotRoutineSchedule } from 'loopzero-ui'
 import { z } from 'zod'
 
-import type { RoutineRun, RoutineView } from '../../shared/bots.js'
+import type { RoutineRun, RoutineView, ScheduledRoutine } from '../../shared/bots.js'
 import { cronInWords, inWords, toCron } from '../../shared/schedule.js'
 import { askOnce } from './agent.js'
+import { startFlowOnTime } from './flows.js'
+import { SILENT } from './origin.js'
 import { DATA_DIR, jsonFile } from './store.js'
-import { findBot } from './team.js'
+import { findBot, readTeam } from './team.js'
 import { tellOwner } from './channels.js'
 
 /** How many runs of a routine are kept. */
@@ -92,14 +94,20 @@ const shared = globalThis as { [SLOT]?: Scheduler }
 function scheduler(): Scheduler {
   shared[SLOT] ??= createScheduler({
     store: createJobStore(join(DATA_DIR, 'routines.json')),
-    run: (prompt, signal, job) =>
-      job === undefined
-        ? Promise.resolve({ ok: false, error: 'A routine needs a bot.' })
-        : runRoutine(
-            { id: job.id, handle: job.target.channelId, instruction: job.prompt },
-            prompt,
-            signal,
-          ),
+    run: async (prompt, signal, job) => {
+      if (job === undefined) return { ok: false, error: 'A routine needs a bot.' }
+      const { platform, channelId } = job.target
+      if (platform === FLOWS) {
+        await startFlowOnTime(channelId)
+        // The steps of the flow say who hears of it.
+        return { ok: true, text: SILENT }
+      }
+      return await runRoutine(
+        { id: job.id, handle: channelId, instruction: job.prompt },
+        prompt,
+        signal,
+      )
+    },
     // The answer is already in the bot's conversation; this also sends it to the owner's chat apps.
     deliver: async (target, text) => {
       const code = await tellOwner(target.channelId, text)
@@ -134,7 +142,7 @@ export async function startRoutines(): Promise<() => Promise<void>> {
 const jobsOf = (handle: string) =>
   scheduler()
     .list()
-    .filter((job) => job.target.channelId === handle)
+    .filter(({ target }) => target.platform !== FLOWS && target.channelId === handle)
 
 export async function routinesOf(handle: string): Promise<RoutineView[]> {
   const known = await runs.read()
@@ -159,6 +167,37 @@ export async function routinesOf(handle: string): Promise<RoutineView[]> {
   return [...scheduled, ...called]
 }
 
+/** When each scheduled job runs next, by its id. */
+export async function nextRuns(): Promise<Map<string, string>> {
+  const { items } = await Cron.list()
+  const timed = items.flatMap(({ name, nextRunAt }) =>
+    name === undefined || nextRunAt === undefined ? [] : [[name, nextRunAt] as const],
+  )
+  // A job that runs once is on the framework's own timer, and its schedule is the moment itself.
+  const once = scheduler()
+    .list()
+    .flatMap(({ id, cron }) =>
+      cron.startsWith('@at ') ? [[id, Date.parse(cron.slice(4))] as const] : [],
+    )
+  return new Map([...timed, ...once].map(([id, at]) => [id, new Date(at).toISOString()]))
+}
+
+/** Every routine of the team, the next to run first. The ones with no next run come last. */
+export async function agenda(): Promise<ScheduledRoutine[]> {
+  const [{ bots }, next] = await Promise.all([readTeam(), nextRuns()])
+  const each = await Promise.all(
+    bots.map(async ({ handle }) =>
+      (await routinesOf(handle)).map((one): ScheduledRoutine => {
+        const nextAt = one.enabled ? next.get(one.id) : undefined
+        return { ...one, handle, ...(nextAt === undefined ? {} : { nextAt }) }
+      }),
+    ),
+  )
+  const timeOf = ({ nextAt }: ScheduledRoutine) =>
+    nextAt === undefined ? Number.MAX_VALUE : Date.parse(nextAt)
+  return each.flat().sort((a, b) => timeOf(a) - timeOf(b))
+}
+
 export async function addRoutine(
   handle: string,
   routine: { instruction: string; schedule: BotRoutineSchedule; timezone: string },
@@ -170,6 +209,29 @@ export async function addRoutine(
     timezone: routine.timezone,
     prompt: routine.instruction,
     target: { platform: 'app', channelId: handle },
+    createdAt: Date.now(),
+  })
+}
+
+/** The `platform` of a job that starts a flow, and no bot. */
+const FLOWS = 'flow'
+
+/** Have the clock start a flow, in place of what was planned for it before. `undefined`: nothing. */
+export async function planFlow(
+  flow: string,
+  name: string,
+  at: { schedule: BotRoutineSchedule; timezone: string } | undefined,
+): Promise<void> {
+  const id = `flow-${flow}`
+  await scheduler().cancel(id)
+  if (at === undefined) return
+  await scheduler().add({
+    id,
+    name: inWords(at.schedule),
+    cron: toCron(at.schedule),
+    timezone: at.timezone,
+    prompt: name,
+    target: { platform: FLOWS, channelId: flow },
     createdAt: Date.now(),
   })
 }

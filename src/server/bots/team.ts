@@ -18,6 +18,7 @@ const faceSchema = z.custom<BotFaceLook>((value) => typeof value === 'object' &&
 export const profileSchema = z.object({
   name: z.string().trim().min(1).max(60),
   role: z.string().trim().max(200),
+  jobTitle: z.string().trim().max(30).optional(),
   voice: z.string().max(500),
   instructions: z.string().max(10_000),
   face: faceSchema,
@@ -34,17 +35,23 @@ const rowSchema = z.object({
   handle: z.string(),
   /** New for every bot, so a bot added again does not inherit an old conversation. */
   sessionId: z.string(),
+  /** The conversations beside the main one, the latest first. */
+  chats: z.array(z.object({ sessionId: z.string(), startedAt: z.string() })).optional(),
   madeFrom: z.string().optional(),
   /** When the owner last had this conversation open. */
   readAt: z.string(),
   /** On: the bot has a browser of its own. */
   browser: z.boolean().optional(),
+  /** The folder of the owner's list it is in. */
+  folder: z.string().optional(),
   enabled: z.boolean(),
 })
 type BotOfTeam = z.infer<typeof rowSchema>
 
 /** A bot with the version of its profile that is in use. */
 export interface Bot extends Omit<BotOfTeam, 'enabled'> {
+  /** The id of its main conversation, when `sessionId` may be another. */
+  mainId?: string
   version: number
   profile: BotProfile
 }
@@ -127,7 +134,42 @@ export async function findBot(handle: string): Promise<Bot | undefined> {
 }
 
 export async function findBotBySession(sessionId: string): Promise<Bot | undefined> {
-  return (await readTeam()).bots.find((one) => one.sessionId === sessionId)
+  return (await readTeam()).bots.flatMap((one) => chatOf(one, sessionId) ?? []).at(0)
+}
+
+/** The conversations of a bot, the main one first. Routines, tasks and chat apps use the main one. */
+export const sessionsOf = ({ sessionId, mainId = sessionId, chats = [] }: Bot): string[] => [
+  mainId,
+  ...chats.map((one) => one.sessionId),
+]
+
+/** `bot` in one of its conversations: its main one, unless `sessionId` names another. */
+export function chatOf(bot: Bot, sessionId: string | undefined): Bot | undefined {
+  if (sessionId === undefined) return bot
+  return sessionsOf(bot).includes(sessionId)
+    ? { ...bot, sessionId, mainId: bot.sessionId }
+    : undefined
+}
+
+/** Start another conversation with a bot. */
+export async function addChat(handle: string): Promise<string> {
+  const sessionId = `bot-${crypto.randomUUID()}`
+  const chat = { sessionId, startedAt: new Date().toISOString() }
+  await changeChats(handle, (chats) => [chat, ...chats])
+  return sessionId
+}
+
+export const removeChat = (handle: string, sessionId: string): Promise<void> =>
+  changeChats(handle, (chats) => chats.filter((one) => one.sessionId !== sessionId))
+
+type Chats = NonNullable<BotOfTeam['chats']>
+async function changeChats(handle: string, change: (chats: Chats) => Chats): Promise<void> {
+  await file.update((team) => ({
+    ...team,
+    bots: team.bots.map((one) =>
+      one.handle === handle ? { ...one, chats: change(one.chats ?? []) } : one,
+    ),
+  }))
 }
 
 /** `Night Owl` is `night-owl`, and `night-owl-2` when that one is taken. */
@@ -199,7 +241,7 @@ export async function saveProfile(
 
 export async function changeBot(
   handle: string,
-  change: Partial<Pick<BotOfTeam, 'readAt' | 'browser' | 'enabled'>>,
+  change: Partial<Pick<BotOfTeam, 'readAt' | 'browser' | 'enabled' | 'folder'>>,
 ): Promise<void> {
   await file.update((team) => ({
     ...team,
@@ -221,7 +263,8 @@ export async function changeTeam(
   await file.update((team) => ({ ...team, ...change }))
 }
 
-/** The example conversation a ready-made bot opens with. */
+/** The example a ready-made bot opens its main conversation with. */
 export function exampleOf(bot: Bot): NonNullable<ReadyMadeBot['example']> {
+  if (bot.chats?.some((one) => one.sessionId === bot.sessionId) === true) return []
   return (bot.madeFrom === undefined ? undefined : findReadyMade(bot.madeFrom)?.example) ?? []
 }

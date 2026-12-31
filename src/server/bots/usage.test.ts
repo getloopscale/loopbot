@@ -30,5 +30,5 @@ it('shows what a bot used before a restart, before any bot has worked again', as
 
   await usage.start({} as DaemonContext)
 
-  expect(await usageOf('s-1')).toMatchObject({ turns: 1, tokens: 120, costUsd: 0.0032 })
+  expect(await usageOf(['s-1'])).toMatchObject({ turns: 1, tokens: 120, costUsd: 0.0032 })
 })

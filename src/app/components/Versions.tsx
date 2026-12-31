@@ -16,6 +16,7 @@ interface Version {
 const FIELDS: Record<keyof Versioned, string> = {
   name: 'name',
   role: 'job',
+  jobTitle: 'job title',
   voice: 'voice',
   instructions: 'instructions',
   face: 'face',

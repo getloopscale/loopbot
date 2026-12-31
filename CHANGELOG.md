@@ -4,6 +4,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A menu leads to every place of the app: bots, tasks, schedule, files, usage, gallery and settings, each with its name. On a phone it is a bar along the bottom.
+- The list of bots can be searched, shows only the ones with something for you, and has the job of each bot beside its name. The team room is its first conversation.
+- Schedule shows what the whole team does next, by day, and how the last runs went.
+- Files shows every file you gave a bot and every one a bot made.
+- Usage shows what the team used in the last 30 days, bot by bot.
+- A panel beside the conversation has the browser of the bot, its open tasks, its routines and its files.
+- Flows join steps into work that repeats: ask a bot, decide yes or no, wait for your OK, wait some time, send you the result. You draw one on a canvas, and it starts by hand, by the clock or by a call to its link. A flow cut by a restart goes on from where it was.
+- Studio keeps the small apps your bots build for you, such as a tracker or a calculator. You open and use them inside LoopBot, and what you type in one is kept.
+- Dashboard has the cards you asked your bots for, with charts and numbers, and what waits for you.
+- A bot can have more than one conversation at the same time, each with its own name.
+- Bots go into folders in the list.
+- You can react to a message, and pin the ones you want to find again.
+- The model of a bot can be changed from its conversation.
+- The address of the page says where you are, so Back, a reload and a bookmark open the same place.
+
+### Changed
+
+- Hours are written on 24 hours everywhere, as the routines already wrote theirs.
+
 ## [0.2.1] - 2026-12-31
 
 ### Changed

@@ -13,7 +13,15 @@ vi.mock('./agent.js', () => ({
 const told = vi.fn(async (_handle: string, _text: string): Promise<string | undefined> => undefined)
 vi.mock('./channels.js', () => ({ tellOwner: told }))
 
-const { routinesOf, runRoutineNow, scheduleToolsOf } = await import('./routines.js')
+const {
+  addHook,
+  agenda,
+  removeRoutinesOf,
+  routinesOf,
+  runRoutineNow,
+  scheduleToolsOf,
+  setRoutineEnabled,
+} = await import('./routines.js')
 const { addBot } = await import('./team.js')
 const { STARTERS } = await import('../../shared/ready-made.js')
 
@@ -46,4 +54,25 @@ it('tells the owner once what a routine waited for, and ends it', async () => {
   await runRoutineNow(handle, id)
   await vi.waitFor(() => expect(told).toHaveBeenCalledWith(handle, 'The drill is back.'))
   expect(await routinesOf(handle)).toMatchObject([{ id, enabled: false }])
+})
+
+it('shows the team what runs next, and puts what is paused or waits for a call last', async () => {
+  const scout = await addBot({ ...STARTERS[1]!.profile, enabled: true })
+  const quill = await addBot({ ...STARTERS[0]!.profile, enabled: true })
+  await addHook(quill, 'When called')
+  await call(quill, 'schedule_job', { prompt: 'Paused', cron: '* * * * *' })
+  const paused = (await routinesOf(quill)).find((one) => one.instruction === 'Paused')
+  await setRoutineEnabled(quill, paused!.id, false)
+  await call(quill, 'schedule_job', { prompt: 'In a year', cron: '0 0 1 1 *' })
+  const soon = new Date(Date.now() + 3_600_000).toISOString()
+  await call(scout, 'schedule_job', { prompt: 'Once', at: soon })
+
+  const shown = (await agenda()).filter((one) => [scout, quill].includes(one.handle))
+  const names = shown.map((one) => one.instruction)
+  expect(names.slice(0, 2)).toEqual(['Once', 'In a year'])
+  expect(names.slice(2).sort()).toEqual(['Paused', 'When called'])
+  expect(shown[0]?.nextAt).toBe(soon)
+  expect(Date.parse(shown[1]?.nextAt ?? '')).toBeGreaterThan(Date.now())
+  expect(shown.slice(2).map((one) => one.nextAt)).toEqual([undefined, undefined])
+  await Promise.all([removeRoutinesOf(scout), removeRoutinesOf(quill)])
 })

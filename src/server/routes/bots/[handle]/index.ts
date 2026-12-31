@@ -8,10 +8,11 @@ import { forgetBrowser } from '../../../bots/browser.js'
 import { forgetBrowserRules } from '../../../bots/browser-approvals.js'
 import { deleteConversation } from '../../../bots/conversation.js'
 import { forgetFiles } from '../../../bots/files.js'
-import { handleParam, refuse, withBot } from '../../../bots/http.js'
+import { chatQuery, handleParam, refuse, withBot, withChat } from '../../../bots/http.js'
+import { forgetMarks } from '../../../bots/marks.js'
 import { forgetEverything } from '../../../bots/memory.js'
 import { removeRoutinesOf } from '../../../bots/routines.js'
-import { profileSchema, removeBot, saveProfile } from '../../../bots/team.js'
+import { changeBot, profileSchema, removeBot, saveProfile, sessionsOf } from '../../../bots/team.js'
 import { dropChannels } from '../../../bots/channels.js'
 import { disconnectAssistantsOf } from '../../../bots/assistants.js'
 import { botView } from '../../../bots/views.js'
@@ -20,7 +21,8 @@ import { ownerOnly } from '../../../owner/access.js'
 export const GET = route()
   .policy(ownerOnly)
   .params(handleParam)
-  .handler(({ params }) => withBot(params.handle, botView))
+  .query(chatQuery)
+  .handler(({ params, query }) => withChat(params.handle, query.chat, botView))
   .build()
 
 export const PUT = route()
@@ -44,6 +46,27 @@ export const PUT = route()
   )
   .build()
 
+/** One thing about a bot, changed from the conversation or the list. */
+export const PATCH = route()
+  .policy(ownerOnly)
+  .params(handleParam)
+  .body(
+    z.object({
+      /** Empty: out of every folder. */
+      folder: z.string().trim().max(40).optional(),
+      /** Empty: the model of the whole app. A new version of the bot, like any other edit. */
+      model: z.string().trim().max(200).optional(),
+    }),
+  )
+  .handler(({ params, body: { folder, model } }) =>
+    withBot(params.handle, async (bot) => {
+      if (folder !== undefined) await changeBot(bot.handle, { folder })
+      if (model !== undefined) await saveProfile(bot.handle, { ...bot.profile, model })
+      return { ok: true }
+    }),
+  )
+  .build()
+
 export const DELETE = route()
   .policy(ownerOnly)
   .params(handleParam)
@@ -57,10 +80,13 @@ export const DELETE = route()
       await disconnectAssistantsOf(bot.handle)
       await forgetBrowser(bot.handle)
       await forgetBrowserRules(bot.handle)
-      await dropRequests(bot.sessionId)
+      for (const sessionId of sessionsOf(bot)) {
+        await dropRequests(sessionId)
+        await forgetMarks(sessionId)
+        await deleteConversation(sessionId)
+      }
       await forgetEverything(bot.handle)
       await forgetFiles(bot.handle)
-      await deleteConversation(bot.sessionId)
       return { ok: true }
     }),
   )

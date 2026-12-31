@@ -1,5 +1,5 @@
 import '@fontsource-variable/hanken-grotesk'
-import 'loopzero-ui/styles.css'
+import './globals.css'
 import './app.css'
 
 import { Outlet } from 'react-router'

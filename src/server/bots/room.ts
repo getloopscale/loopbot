@@ -80,3 +80,5 @@ export async function roomView(): Promise<RoomView> {
     working: bots.filter((one) => isWorking(one.handle)).map((one) => one.handle),
   }
 }
+
+export const lastSaid = async (): Promise<RoomEntry | undefined> => (await file.read()).at(-1)

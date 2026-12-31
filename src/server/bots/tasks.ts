@@ -7,9 +7,7 @@ import { z } from 'zod'
 
 import type { TaskView } from '../../shared/bots.js'
 import { judgeModel } from '../model/connection.js'
-import { askOnce } from './agent.js'
-import { requestsOf } from './approvals.js'
-import { isBrowserWaiting } from './browser-approvals.js'
+import { askOnce, isWaiting } from './agent.js'
 import { DATA_DIR } from './store.js'
 import { type Bot, findBot, readTeam } from './team.js'
 import { tellOwner } from './channels.js'
@@ -189,8 +187,7 @@ async function viewOf(card: Card): Promise<TaskView> {
     if (ended) return end?.status === 'completed' ? 'done' : 'failed'
     const bot = await findBot(on)
     if (bot === undefined) return 'working'
-    const waits = isBrowserWaiting(on) || (await requestsOf(bot.sessionId)).length > 0
-    return waits ? 'waiting' : 'working'
+    return (await isWaiting(bot)) ? 'waiting' : 'working'
   }
   return {
     id: card.id,

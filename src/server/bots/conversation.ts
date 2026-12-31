@@ -7,6 +7,7 @@ import {
 
 import type { ChatEntry, WorkItem } from '../../shared/bots.js'
 import { FILE_TOOLS, GIVEN } from '../../shared/files.js'
+import { BUILT, SHOWN } from '../../shared/works.js'
 import { appToolOf } from './apps.js'
 import { assistantToolOf } from './assistants.js'
 import { REMEMBERED } from './memory.js'
@@ -50,6 +51,8 @@ type Did =
   | 'assistant'
   | 'handed'
   | 'published'
+  | 'built'
+  | 'showed'
   | 'used'
 
 /** How many of each thing, in the owner's words. */
@@ -67,6 +70,9 @@ const PHRASES: Record<Did, (count: number) => string> = {
   assistant: (count) => (count === 1 ? 'asked an assistant' : `asked assistants ${count} times`),
   handed: (count) => (count === 1 ? 'handed over a task' : `handed over ${count} tasks`),
   published: (count) => (count === 1 ? 'published a post' : `published ${count} posts`),
+  built: (count) => (count === 1 ? 'made an app' : `worked on apps ${count} times`),
+  showed: (count) =>
+    count === 1 ? 'put a card on the dashboard' : `put ${count} cards on the dashboard`,
   used: (count) => (count === 1 ? 'used an app' : `used apps ${count} times`),
 }
 
@@ -107,6 +113,16 @@ function workOf(part: Part): { did: Did; item: WorkItem } | undefined {
       const post = /posts\/([a-z0-9-]+)/.exec(resultText(part.output))?.[1]
       if (post === undefined) return undefined
       return { did: 'published', item: { id, label: said('title'), href: `/api/posts/${post}` } }
+    }
+    case 'build_app':
+    case 'show_on_dashboard': {
+      const { id: made, title } = isRow(input.artifact) ? input.artifact : input
+      if (typeof made !== 'string' || typeof title !== 'string') return undefined
+      const answer = resultText(part.output)
+      if (!answer.startsWith(BUILT) && !answer.startsWith(SHOWN)) return undefined
+      return answer.startsWith(BUILT)
+        ? { did: 'built', item: { id, label: title, href: `/?at=studio&open=${made}` } }
+        : { did: 'showed', item: { id, label: title, href: '/?at=dashboard' } }
     }
     default: {
       if (FILE_TOOLS.includes(String(part.toolName))) {

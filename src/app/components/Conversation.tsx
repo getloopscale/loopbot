@@ -18,12 +18,15 @@ import { findReadyMade } from '../../shared/ready-made'
 import { useConversation } from '../hooks/use-conversation'
 import { withFiles } from '../../shared/files'
 import { useFiles } from '../hooks/use-files'
+import { useSend } from '../hooks/use-send'
 import { hasMicrophone, useVoice } from '../hooks/use-voice'
 import { api } from '../lib/api'
 import { partsOf } from '../lib/files'
 import { doingIn, spokenOf, textOf } from '../lib/live'
 import { toRenderable } from '../lib/renderable'
-import { Entry } from './Entry'
+import { BotModel } from './BotModel'
+import { Entry, type OnMark } from './Entry'
+import { Problem } from './Problem'
 import { ScrollRegion } from './ScrollRegion'
 
 /** Within this distance of the end, a new message keeps the end in view. */
@@ -51,6 +54,8 @@ export function Conversation({
     bot.sessionId,
     onChange,
   )
+  // The bot may be at work in another conversation.
+  const { state, main = true } = bot.chats.find((one) => one.id === bot.sessionId) ?? {}
   const reply = live.at(-1)?.role === 'assistant' ? live.at(-1) : undefined
   const doing = doingIn(reply)
   const detail =
@@ -58,7 +63,10 @@ export function Conversation({
       ? doing?.words
       : `LoopCode in ${bot.coding.repository}: ${bot.coding.step}`
   // A turn the screen did not start, such as a routine, is known only to the server.
-  const activity = bot.coding === undefined ? (doing?.activity ?? row.activity) : 'code'
+  const activity =
+    bot.coding === undefined
+      ? (doing?.activity ?? (state === 'working' ? row.activity : undefined))
+      : 'code'
   const spoken = live.map(spokenOf).filter((message) => message.parts.length > 0)
   const writing = doing === undefined && spoken.at(-1)?.role === 'assistant'
   // The server stores a turn while it runs, and `live` already shows it. Until it ends, the
@@ -66,7 +74,7 @@ export function Conversation({
   const stored = useRef(bot.entries.length)
   if (live.length === 0) stored.current = bot.entries.length
   const entries = bot.entries.slice(0, stored.current)
-  const thinking = answering || (streaming && !writing) || row.state === 'working'
+  const thinking = answering || (streaming && !writing) || state === 'working'
 
   const region = useRef<HTMLElement>(null)
   const atEnd = useRef(true)
@@ -97,9 +105,10 @@ export function Conversation({
 
   const { handle, unread } = row
   useEffect(() => {
-    if (onScreen && unread > 0) void api(`/bots/${handle}/read`, 'POST').then(onChange)
+    // What arrives without a question arrives in the main one.
+    if (main && onScreen && unread > 0) void api(`/bots/${handle}/read`, 'POST').then(onChange)
     // `onChange` is new on every render; a new unread count is what asks for this.
-  }, [handle, onScreen, unread])
+  }, [handle, main, onScreen, unread])
 
   async function answerBrowser(id: string, said: { send: boolean; always?: boolean }) {
     try {
@@ -108,6 +117,16 @@ export function Conversation({
       await onChange()
     }
   }
+
+  const marks = useSend()
+  const mark: OnMark = (id, change) =>
+    void marks.run(async () => {
+      await api(`/bots/${handle}/marks?chat=${encodeURIComponent(bot.sessionId)}`, 'PATCH', {
+        id,
+        ...change,
+      })
+      await onChange()
+    })
 
   const [stopping, setStopping] = useState(false)
   async function stopCoding() {
@@ -179,7 +198,13 @@ export function Conversation({
         ) : null}
         {entries.map((entry, index) => (
           <div key={entry.id} className="contents">
-            <Entry handle={handle} entry={entry} profile={profile} team={team} />
+            <Entry
+              handle={handle}
+              entry={entry}
+              profile={profile}
+              team={team}
+              {...(index < bot.examples ? {} : { onMark: mark })}
+            />
             {index === bot.examples - 1 ? (
               <p className="flex items-center gap-3 text-muted-foreground text-xs before:h-px before:flex-1 before:bg-border/60 after:h-px after:flex-1 after:bg-border/60">
                 Example. Your conversation starts here
@@ -271,6 +296,7 @@ export function Conversation({
             currentTarget.value = ''
           }}
         />
+        <Problem>{marks.error}</Problem>
         {profile.enabled ? (
           <AgentComposer
             value={draft}
@@ -289,6 +315,7 @@ export function Conversation({
                 description: one.profile.role,
               }))}
             menuTitles={{ '@': 'Bots' }}
+            trailingActions={<BotModel row={row} onChange={onChange} />}
             running={streaming}
             onStop={stop}
             onAttach={() => picker.current?.click()}

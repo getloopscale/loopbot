@@ -6,6 +6,8 @@ export interface BotProfile {
   name: string
   /** One line: what the bot is for. */
   role: string
+  /** What the bot is in the team, in a word or two. Absent: the job it was picked by. */
+  jobTitle?: string
   /** How the bot sounds. */
   voice: string
   instructions: string
@@ -23,7 +25,10 @@ export interface WorkItem {
   href?: string
 }
 
-export type ChatEntry =
+/** What the owner can answer a message with, without writing. */
+export const REACTIONS = ['👍', '❤️', '😄', '🎉', '👎'] as const
+
+type Said =
   | { id: string; from: 'person'; text: string; at?: string }
   | {
       id: string
@@ -36,6 +41,9 @@ export type ChatEntry =
   /** A question from another bot of the team. */
   | { id: string; from: 'teammate'; name: string; text: string; at?: string }
   | { id: string; from: 'work'; summary: string; items: WorkItem[]; at?: string }
+
+/** One line of a conversation, with what the owner left on it. */
+export type ChatEntry = Said & { reaction?: string; pinned?: boolean }
 
 /** Something a bot may not do until the owner says yes. */
 export interface PendingRequest {
@@ -75,6 +83,21 @@ export interface RoutineView {
   runs: RoutineRun[]
 }
 
+/** A routine of any bot, for the agenda of the team. */
+export interface ScheduledRoutine extends RoutineView {
+  handle: string
+  /** When it runs next. Absent: it is paused, or waits for its link to be called. */
+  nextAt?: string
+}
+
+/** A file in the folder of a bot. */
+export interface FileView {
+  handle: string
+  name: string
+  bytes: number
+  changedAt: string
+}
+
 /** An app the bot may use, over MCP. */
 export interface AppView {
   id: string
@@ -108,6 +131,11 @@ export interface UsageView {
   costUsd: number
   /** Turns with no price, such as the ones on a ChatGPT plan. */
   unpriced: number
+}
+
+/** What the whole team used, and what each bot did. */
+export interface TeamUsageView extends UsageView {
+  bots: (UsageView & { handle: string })[]
 }
 
 /** A way of working somebody wrote down. The whole team shares it. */
@@ -166,6 +194,8 @@ export interface BotRow {
   profile: BotProfile
   /** The ready-made bot it came from, so the gallery can mark it as added. */
   madeFrom?: string
+  /** The folder of the list it is in. Absent: it is in none. */
+  folder?: string
   state: 'idle' | 'working' | 'waiting'
   /** What its face acts out while it works. Absent: it is thinking, or writing its answer. */
   activity?: BotFaceActivity
@@ -187,6 +217,8 @@ export interface TeamView {
   bots: BotRow[]
   rules: string
   autopilot: boolean
+  /** The last thing said in the room of the team. */
+  roomLast?: RoomEntry
   /** The model of a bot that names none. Absent: the owner connected none yet. */
   model?: string
   /** The model that answers when the one of a bot fails. */
@@ -207,13 +239,40 @@ export interface CodingView {
   step: string
 }
 
+/** An app a bot made, in its version in use. */
+export interface MadeApp {
+  id: string
+  title: string
+  version: number
+  /** When this version was made. */
+  at: string
+  /** The bot that made it. */
+  handle: string
+}
+export interface MadeAppDetails extends MadeApp {
+  /** All of them, the latest first. */
+  versions: MadeApp[]
+}
+
+/** One of the conversations with a bot. */
+export interface ChatView {
+  id: string
+  /** The one its routines, tasks and chat apps use. It has no title. */
+  main: boolean
+  /** How it began. Absent: nothing was said yet. */
+  title?: string
+  state: BotRow['state']
+}
+
 /** Everything the open bot shows. */
 export interface BotView {
   /** Whether a connected account turns speech into text. */
   hears: boolean
   handle: string
-  /** The conversation the server keeps for this bot. */
+  /** The open conversation. */
   sessionId: string
+  /** All of them, the main one first and then the latest. */
+  chats: ChatView[]
   /** How many of the first entries are the example the app ships with. */
   examples: number
   entries: ChatEntry[]

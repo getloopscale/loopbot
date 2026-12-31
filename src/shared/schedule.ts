@@ -1,6 +1,14 @@
 import type { BotRoutineSchedule } from 'loopzero-ui'
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
+export const DAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const
 
 /** The five-field cron expression the scheduler runs. */
 export function toCron(schedule: BotRoutineSchedule): string {

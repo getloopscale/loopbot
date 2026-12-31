@@ -11,17 +11,26 @@ import { Metadata } from 'loopzero/client'
 import { useEffect, useState } from 'react'
 
 import type { BotProfile, TeamView } from '../shared/bots'
+import { Dashboard } from './components/Dashboard'
+import { Studio } from './components/Studio'
 import { BotScreen } from './components/BotScreen'
 import { FirstBot } from './components/FirstBot'
+import { Flows } from './components/Flows'
 import { Gallery } from './components/Gallery'
 import { ModelSetup } from './components/ModelSetup'
+import { Places } from './components/Places'
 import { Room } from './components/Room'
 import { LastBackup } from './components/LastBackup'
+import { Schedule } from './components/Schedule'
 import { SpendLimit } from './components/SpendLimit'
 import { Tasks } from './components/Tasks'
-import { TeamList } from './components/TeamList'
+import { TeamFiles } from './components/TeamFiles'
+import { TeamList, wantsOwner } from './components/TeamList'
+import { TeamUsage } from './components/TeamUsage'
 import { Welcome } from './components/Welcome'
+import { useAddress } from './hooks/use-address'
 import { useServer } from './hooks/use-server'
+import type { Place } from './lib/address'
 import { api } from './lib/api'
 import { type Arrival, continueGitHub, readArrival } from './lib/sign-in'
 
@@ -41,22 +50,23 @@ function profileOf(request: NewBotRequest): BotProfile {
 }
 
 /**
- * The team. The list says who needs you and the open bot takes the rest of the window; on a phone
- * the two take turns.
+ * The team. The menu leads to every place, the list says who needs you and the open bot takes the
+ * rest of the window; on a phone the list and the bot take turns.
  */
 export default function Page() {
   const { data: team, error, refresh } = useServer<TeamView>('/bots')
-  const [handle, setHandle] = useState<string>()
-  /** What fills the window when it is not a bot. */
-  const [place, setPlace] = useState<'gallery' | 'room' | 'tasks'>()
+  const { address, visit } = useAddress()
+  const { place, tab } = address
+  /** The bot that was open last, for the way back from another place. */
+  const [last, setLast] = useState<string>()
   // Only matters on a phone, where the list and the open bot share the screen.
-  const [inside, setInside] = useState(false)
+  const inside = place !== 'bots' || address.handle !== undefined
   const [creating, setCreating] = useState(false)
   const [settings, setSettings] = useState(false)
   /** The owner is on the page that connects a model, which comes first on a new server. */
   const [modelOpen, setModelOpen] = useState(false)
   /** What to ask the bot that was just made, once its conversation is on screen. */
-  const [opening, setOpening] = useState<{ handle: string; text: string }>()
+  const [opening, setOpening] = useState<{ handle: string; text: string; chat?: string }>()
 
   /** Set when the browser comes back from the page where an app has the owner sign in. */
   const [arrival, setArrival] = useState<Arrival>()
@@ -67,11 +77,13 @@ export default function Page() {
         const came = readArrival(window.location)
         if (came === undefined) return
         setArrival(came)
-        show(came.handle)
+        // In place of the address it came back to, so that a reload does not repeat it.
+        window.history.replaceState(null, '', '/')
+        show(came.handle, 'connections')
       } catch (cause) {
         setArrival({ handle: '', problem: cause instanceof Error ? cause.message : String(cause) })
+        window.history.replaceState(null, '', '/')
       }
-      window.history.replaceState(null, '', '/')
     })()
   }, [])
 
@@ -83,22 +95,26 @@ export default function Page() {
   }, [team?.timezone, team === undefined, here])
 
   const bots = team?.bots ?? []
-  const open = bots.find((one) => one.handle === handle) ?? bots[0]
+  const open = bots.find((one) => one.handle === (address.handle ?? last)) ?? bots[0]
+  /** The two places with the list of conversations beside them. */
+  const talking = place === 'bots' || place === 'room'
 
-  function show(next: string) {
-    setPlace(undefined)
-    setHandle(next)
-    setInside(true)
+  function show(next: string, at = 'chat', chat?: string) {
+    setLast(next)
+    visit({ place: 'bots', handle: next, ...(chat === undefined ? {} : { chat }), tab: at })
   }
 
-  function go(next: 'gallery' | 'room' | 'tasks') {
-    setPlace(next)
-    setInside(true)
+  function go(next: Place) {
+    visit({ place: next, tab: 'chat' })
   }
 
-  function back() {
-    setPlace(undefined)
-    setInside(false)
+  const back = () => go('bots')
+
+  /** Ask a bot for something in a conversation of its own, and open it. */
+  async function ask(handle: string, text: string) {
+    const { id } = await api<{ id: string }>(`/bots/${handle}/chats`, 'POST')
+    setOpening({ handle, text, chat: id })
+    show(handle, 'chat', id)
   }
 
   async function changeTeam(
@@ -135,7 +151,7 @@ export default function Page() {
     )
   }
 
-  if (team !== undefined && bots.length === 0 && place === undefined && !creating) {
+  if (team !== undefined && bots.length === 0 && place === 'bots' && !creating) {
     return (
       <Welcome title="Choose your first bot" text="Pick a job. You can change everything later.">
         <Metadata title="First bot" description="Choose the first bot of your team." />
@@ -152,31 +168,70 @@ export default function Page() {
   }
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full max-md:flex-col">
       <Metadata title="Bots" description="Your team of bots." />
+      <Places
+        place={place}
+        waiting={bots.filter(wantsOwner).length}
+        hidden={inside && talking}
+        onGo={go}
+        onSettings={() => setSettings(true)}
+      />
       <nav
         aria-label="Team"
-        className={`w-full shrink-0 flex-col border-border/40 md:flex md:w-80 md:border-r ${inside ? 'hidden' : 'flex'}`}
+        className={`min-h-0 shrink-0 flex-col border-border/40 max-md:flex-1 md:w-80 md:border-r ${talking ? 'md:flex' : 'md:hidden'} ${inside ? 'hidden' : 'flex'}`}
       >
         <TeamList
           bots={team?.bots}
-          activeHandle={place === undefined ? open?.handle : undefined}
-          browsing={place === 'gallery'}
+          roomLast={team?.roomLast}
+          activeHandle={place === 'bots' ? open?.handle : undefined}
+          inRoom={place === 'room'}
           error={error}
           onRetry={() => void refresh()}
-          onOpen={show}
+          onOpen={(handle) => show(handle)}
           onBrowse={() => go('gallery')}
           onRoom={() => go('room')}
-          onTasks={() => go('tasks')}
           onCreate={() => setCreating(true)}
-          onSettings={() => setSettings(true)}
         />
       </nav>
-      <main className={`min-w-0 flex-1 flex-col md:flex ${inside ? 'flex' : 'hidden'}`}>
+      <main className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${inside ? 'flex' : 'hidden'}`}>
         {place === 'room' ? (
           <Room team={bots} onBack={back} />
         ) : place === 'tasks' ? (
           <Tasks team={bots} onBack={back} onOpen={show} />
+        ) : place === 'schedule' ? (
+          <Schedule team={bots} onBack={back} onOpen={(bot) => show(bot, 'routines')} />
+        ) : place === 'dashboard' ? (
+          <Dashboard
+            team={bots}
+            onBack={back}
+            onOpen={show}
+            onOpenFlow={(item) => visit({ place: 'flows', item, tab: 'chat' })}
+            onAsk={ask}
+          />
+        ) : place === 'flows' ? (
+          <Flows
+            team={bots}
+            open={address.item}
+            onOpen={(item) =>
+              visit({ place: 'flows', ...(item === undefined ? {} : { item }), tab: 'chat' })
+            }
+            onBack={back}
+          />
+        ) : place === 'studio' ? (
+          <Studio
+            team={bots}
+            open={address.item}
+            onOpen={(item) =>
+              visit({ place: 'studio', ...(item === undefined ? {} : { item }), tab: 'chat' })
+            }
+            onBack={back}
+            onAsk={ask}
+          />
+        ) : place === 'files' ? (
+          <TeamFiles team={bots} onBack={back} />
+        ) : place === 'usage' ? (
+          <TeamUsage team={bots} limit={team?.spendLimitUsd ?? 0} onBack={back} />
         ) : place === 'gallery' ? (
           <Gallery
             bots={bots}
@@ -193,17 +248,22 @@ export default function Page() {
         ) : (
           <BotScreen
             key={open.handle}
+            view={tab}
+            onView={(view) => show(open.handle, view, address.chat)}
+            chat={address.chat}
+            onChat={(chat) => show(open.handle, 'chat', chat)}
+            onGo={go}
             row={open}
             team={bots}
             model={team.model ?? ''}
             arrival={arrival?.handle === open.handle ? arrival : undefined}
-            opening={opening?.handle === open.handle ? opening.text : undefined}
+            opening={opening?.handle === open.handle ? opening : undefined}
             onOpened={() => setOpening(undefined)}
-            onBack={() => setInside(false)}
+            onBack={back}
             onTeamChange={refresh}
             onDeleted={async () => {
-              setInside(false)
-              setHandle(undefined)
+              setLast(undefined)
+              back()
               await refresh()
             }}
           />
