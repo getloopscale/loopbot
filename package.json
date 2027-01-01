@@ -1,6 +1,6 @@
 {
   "name": "loopbot",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -37,7 +37,7 @@
     "loopzero-gateway-discord": "^0.4.0",
     "loopzero-gateway-slack": "^0.5.1",
     "loopzero-gateway-telegram": "^0.5.3",
-    "loopzero-gateway-whatsapp": "^0.6.0",
+    "loopzero-gateway-whatsapp": "^0.7.0",
     "loopzero-host": "^0.11.0",
     "loopzero-plugin-canvas": "^0.5.0",
     "loopzero-presenter": "^0.3.0",
@@ -52,6 +52,7 @@
     "mdast-util-gfm": "^3.0.0",
     "mdast-util-to-hast": "^13.0.0",
     "micromark-extension-gfm": "^3.0.0",
+    "mime-types": "^3.0.2",
     "perfect-freehand": "^1.2.3",
     "qrcode": "^1.5.4",
     "quickjs-emscripten-core": "0.32.0",
@@ -67,6 +68,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
     "@testing-library/react": "^16.0.0",
+    "@types/mime-types": "^3.0.1",
     "@types/node": "^22.0.0",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
@@ -83,6 +85,6 @@
     "vite": "^7.3.7",
     "vitest": "^5.1.0"
   },
-  "packageManager": "pnpm@12.8.1",
+  "packageManager": "pnpm@12.31.0",
   "license": "Apache-2.0"
 }

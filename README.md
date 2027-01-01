@@ -26,7 +26,7 @@ On a remote server, LoopBot answers only on the server itself. Reach it through 
 shows, or put a proxy with HTTPS in front and install with `LOOPBOT_URL` set to its address.
 
 Run the same command again to update to the newest release. Your data stays in `~/.loopbot`. To run another
-version, set `LOOPBOT_IMAGE`: `ghcr.io/getloopscale/loopbot:0.3.1` is that release, and `:edge` is the last commit of `main`.
+version, set `LOOPBOT_IMAGE`: `ghcr.io/getloopscale/loopbot:0.3.2` is that release, and `:edge` is the last commit of `main`.
 
 LoopBot starts the bots' computers through Docker, so its container can use Docker on your machine. Whoever
 controls LoopBot controls that machine: keep the sign-in link to yourself.
@@ -70,8 +70,8 @@ Attach a file in the app, or send it in a chat app. A bot reads PDF, Word (`.doc
 and looks at pictures when its model can. It does not read Excel files: save the sheet as CSV. Files stay in the bot's own folder until you delete the bot.
 
 A bot can also run commands, in a container that has Python, Node and git. It uses them to work through a large file or to
-make one for you, which then shows up next to its answer. Telegram, Slack and Discord get the file too. WhatsApp only gets a
-note that it is on screen. A command sees the files of that bot and nothing else of your server, uses at most 1 GB of memory and one
+make one for you, which then shows up next to its answer. The chat app you asked in gets the
+file too. A command sees the files of that bot and nothing else of your server, uses at most 1 GB of memory and one
 processor, and has no internet, so it runs without asking you.
 
 A voice message is turned into text with an OpenAI or OpenRouter key. A ChatGPT plan alone cannot do it, and the

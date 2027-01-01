@@ -4,6 +4,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.2] - 2027-01-01
+
+### Added
+
+- WhatsApp carries files both ways. A photo or document you send there reaches the bot, which used to ignore it without a word, and a file the bot makes arrives in the chat instead of a note that it is on screen.
+
+### Fixed
+
+- A file sent to a chat app has its real type, so a phone knows which app opens it.
+
+### Security
+
+- The log of LoopBot no longer has the numbers, names and groups of your WhatsApp contacts. An update replaces the container, and the old log goes with it.
+- The parser of the pages a bot reads is updated past a known hole that a page could use to stall it.
+
 ## [0.3.1] - 2026-12-31
 
 ### Fixed

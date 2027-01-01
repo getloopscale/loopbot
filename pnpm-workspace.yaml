@@ -33,3 +33,6 @@ minimumReleaseAgeExclude:
   - loopzero
   - 'loopzero-*'
   - lpzcode
+# linkedom reads the pages a bot opens, and the domutils it asks for has known holes.
+overrides:
+  domutils@<4.1.0: ^4.1.0

@@ -23,7 +23,7 @@ import { type AttachedFile, MAX_FILE_BYTES, withFiles } from '../../shared/files
 import { answerApproval, isAwaited, askOnce } from './agent.js'
 import { approvalsOf } from './browser-approvals.js'
 import { givenIn, readRows, turnOf } from './conversation.js'
-import { keepFile, readKept } from './files.js'
+import { keepFile, mediaTypeOf, readKept } from './files.js'
 import { noticeOf, pendingOf, readAnswer } from './requests.js'
 import { DATA_DIR, jsonFile } from './store.js'
 import { findBot } from './team.js'
@@ -207,7 +207,7 @@ async function sendFile(handle: string, line: Line, owed: Owed, filename: string
   const { adapter } = line
   const data = await readKept(handle, filename)
   if (data !== undefined && adapter.capabilities.attachments.includes('file')) {
-    const file = { kind: 'file' as const, filename, mediaType: 'application/octet-stream', data }
+    const file = { kind: 'file' as const, filename, mediaType: mediaTypeOf(filename), data }
     const sent = await adapter.sendMessage({
       channel: { id: owed.channelId, type: 'dm' },
       text: filename,

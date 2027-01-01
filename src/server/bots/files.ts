@@ -6,6 +6,7 @@ import { resolveModelCapabilities } from 'loopzero-sdk/models'
 import { createReadFileTool, createViewImageTool } from 'loopzero-sdk-tools'
 import { createExtractDocumentTool } from 'loopzero-sdk-tools/extract-document'
 import { createReadPdfTool } from 'loopzero-sdk-tools/read-pdf'
+import { lookup } from 'mime-types'
 
 import type { FileView } from '../../shared/bots.js'
 import { type AttachedFile, MAX_FILE_BYTES } from '../../shared/files.js'
@@ -22,6 +23,9 @@ const ENDINGS: Partial<Record<string, string>> = {
   'application/pdf': '.pdf',
   'text/plain': '.txt',
 }
+
+/** What a phone picks the app that opens a file by. */
+export const mediaTypeOf = (name: string): string => lookup(name) || 'application/octet-stream'
 
 /** `name` with nothing in it that means something to a file system, a model or the mark of a file. */
 function plainName(name: string | undefined, type: string): string {

@@ -20,7 +20,7 @@ import { splitFiles, withFiles } from '../../shared/files.js'
 const root = mkdtempSync(join(tmpdir(), 'files-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 vi.stubEnv('BOTS_DATA_DIR', root)
-const { fileToolsOf, filesOf, folderOf, forgetFiles, keepFile, readKept } =
+const { fileToolsOf, filesOf, folderOf, forgetFiles, keepFile, mediaTypeOf, readKept } =
   await import('./files.js')
 const { readMessage } = await import('./channels.js')
 
@@ -31,6 +31,12 @@ beforeEach(async () => {
   vi.stubEnv('OPENAI_API_KEY', '')
   vi.stubEnv('OPENROUTER_API_KEY', '')
   await forgetFiles('scout')
+})
+
+it('names the type of a file by its ending, for the phone that opens it', () => {
+  expect(mediaTypeOf('Report.PDF')).toBe('application/pdf')
+  expect(mediaTypeOf('sales.csv')).toBe('text/csv')
+  expect(mediaTypeOf('notes')).toBe('application/octet-stream')
 })
 
 it('keeps two files with the same name apart', async () => {
