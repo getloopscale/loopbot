@@ -4,6 +4,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.3] - 2027-01-01
+
+### Fixed
+
+- Slack takes files. The app LoopBot fills in there did not ask for permission to read or send one, so a document never went through in either direction. If you connected Slack before, open your app on api.slack.com, add `files:read` and `files:write` under OAuth & Permissions, and install it again.
+
 ## [0.3.2] - 2027-01-01
 
 ### Added

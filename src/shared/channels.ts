@@ -66,7 +66,11 @@ export function slackAppPage(name: string): string {
       app_home: { messages_tab_enabled: true, messages_tab_read_only_enabled: false },
       bot_user: { display_name: name, always_online: true },
     },
-    oauth_config: { scopes: { bot: ['chat:write', 'im:history', 'im:write', 'users:read'] } },
+    oauth_config: {
+      scopes: {
+        bot: ['chat:write', 'files:read', 'files:write', 'im:history', 'im:write', 'users:read'],
+      },
+    },
     settings: { event_subscriptions: { bot_events: ['message.im'] }, socket_mode_enabled: true },
   }
   const page = new URL('https://api.slack.com/apps?new_app=1')
