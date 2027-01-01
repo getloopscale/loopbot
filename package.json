@@ -1,6 +1,6 @@
 {
   "name": "loopbot",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -32,7 +32,7 @@
     "loopzero-agents": "^0.21.5",
     "loopzero-board": "^0.4.0",
     "loopzero-connect": "^0.3.0",
-    "loopzero-gateway": "^0.7.2",
+    "loopzero-gateway": "^0.7.3",
     "loopzero-gateway-agent": "^0.7.0",
     "loopzero-gateway-discord": "^0.4.0",
     "loopzero-gateway-slack": "^0.5.1",

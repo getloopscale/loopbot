@@ -4,6 +4,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.4] - 2027-01-01
+
+### Security
+
+- The image no longer carries a changelog of `loopzero-gateway` that showed a real phone number and WhatsApp account id as examples. They belong to the maintainer, not to anyone who uses LoopBot.
+
 ## [0.3.3] - 2027-01-01
 
 ### Fixed
